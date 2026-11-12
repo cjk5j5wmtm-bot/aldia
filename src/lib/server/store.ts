@@ -1,7 +1,8 @@
 import "server-only";
 import { cache } from "react";
 import { redirect } from "next/navigation";
-import { demoStore, DEMO_PERIOD, DEMO_TODAY } from "../demo/seed";
+import { DEMO_PERIOD, DEMO_TODAY } from "../demo/seed";
+import { emptyStore } from "../domain/contracts";
 import type { Store } from "../domain/types";
 import { currentUser, type User } from "./auth";
 import { billingEnabled } from "./billing";
@@ -21,14 +22,6 @@ export async function saveStore(store: Store) {
   await kvSet(orgKey(store.org.id), store);
 }
 
-/** Datos de ejemplo para una cuenta nueva, o para reiniciarlos. Conserva el nombre y la suscripción. */
-export function sampleStore(orgId: string, name: string, keep?: Store) {
-  const s = demoStore(orgId, name);
-  if (keep?.org.subscription) s.org.subscription = keep.org.subscription;
-  if (keep?.org.profile) s.org.profile = keep.org.profile;
-  if (keep?.org.onboarded) s.org.onboarded = keep.org.onboarded;
-  return s;
-}
 
 export interface Ctx {
   user: User;
@@ -40,7 +33,7 @@ export interface Ctx {
 export const session = cache(async (): Promise<Ctx | null> => {
   const user = await currentUser();
   if (!user) return null;
-  const store = (await loadStore(user.orgId)) ?? sampleStore(user.orgId, user.name);
+  const store = (await loadStore(user.orgId)) ?? emptyStore(user.orgId, user.name);
   return { user, store, actor: user.name };
 });
 
@@ -53,7 +46,7 @@ export async function requireApp(): Promise<Ctx> {
   return ctx;
 }
 
-/** Con datos de ejemplo la fecha de hoy es fija, para que los vencimientos de prueba tengan sentido. */
+/** Cuentas viejas con datos de ejemplo: la fecha de hoy es fija, para que los vencimientos de prueba tengan sentido. */
 export const today = (s: Store) => (s.org.isDemo ? DEMO_TODAY : new Date().toISOString().slice(0, 10));
 export const defaultPeriod = (s: Store) => (s.org.isDemo ? DEMO_PERIOD : today(s).slice(0, 7));
 

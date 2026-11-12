@@ -54,6 +54,17 @@ export default async function Home({ searchParams }: { searchParams: Promise<Rec
         <div className="head-actions"><PeriodPicker period={period} base="/" /><QuickAdd store={store} period={period} hoy={hoy} /></div>
       </div>
 
+      {store.contracts.length === 0 && (
+        <section className="section">
+          <div className="empty-state">
+            <b>Tu cuenta está lista y vacía.</b>
+            <span className="muted small">Cargá tu primer contrato y Aldia arma solo las cobranzas, los aumentos y la liquidación de cada mes.</span>
+            <Link className="btn" href="/contratos/nuevo" style={{ marginTop: 8 }}>Cargar mi primer contrato</Link>
+          </div>
+        </section>
+      )}
+
+      {store.contracts.length > 0 && <>
       {main && (
         <div className="kpis">
           <div className="kpi">
@@ -111,6 +122,7 @@ export default async function Home({ searchParams }: { searchParams: Promise<Rec
           <ul className="tasks">{hiddenTasks.map((t) => <Task key={t.id} t={t} period={period} hidden />)}</ul>
         </details>
       )}
+      </>}
     </>
   );
 }

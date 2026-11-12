@@ -7,7 +7,7 @@ import { INDEX_LABEL } from "@/lib/domain/types";
 import { periodFrom, requireApp, today } from "@/lib/server/store";
 import { M, personName, propertyLabel } from "@/lib/view";
 import { contractKey, isHidden } from "@/lib/domain/hidden";
-import { hideItemAction, showItemAction } from "../../actions";
+import { deleteContractAction, showItemAction } from "../../actions";
 import { IconAction } from "../../ui";
 
 const PAGE = 25;
@@ -33,8 +33,8 @@ export default async function Contratos({ searchParams }: { searchParams: Promis
   return (
     <>
       <div className="head">
-        <div><h1>Contratos</h1><p>{rows.length} contratos{q ? ` que coinciden con “${q}”` : " activos"}.</p></div>
-        <div className="head-actions"><QuickAdd store={store} period={period} hoy={hoy} /></div>
+        <div><h1>Contratos</h1><p>{rows.length === 1 ? "1 contrato" : `${rows.length} contratos`}{q ? ` que coinciden con “${q}”` : ""}.</p></div>
+        <div className="head-actions"><Link className="btn" href="/contratos/nuevo">Nuevo contrato</Link><QuickAdd store={store} period={period} hoy={hoy} /></div>
       </div>
       {store.org.profile?.tool === "excel" && <p className="focus-note">Pronto vas a poder traer tus contratos desde tu planilla de Excel. Todavía no está disponible.</p>}
       <section className="section">
@@ -46,7 +46,9 @@ export default async function Contratos({ searchParams }: { searchParams: Promis
           </form>
         </header>
         <div className="body flush tbl">
-          {shown.length === 0 ? <p className="empty">No encontré contratos con esa búsqueda.</p> : (
+          {shown.length === 0 ? (q ? <p className="empty">No encontré contratos con esa búsqueda.</p> : (
+            <div className="empty-state"><b>Todavía no cargaste contratos.</b><span className="muted small">Empezá por uno: con eso ya ves cobranzas, aumentos y liquidaciones.</span><Link className="btn" href="/contratos/nuevo" style={{ marginTop: 8 }}>Cargar mi primer contrato</Link></div>
+          )) : (
             <table className="cards">
               <thead><tr><th>Contrato</th><th>Inquilino</th><th>Propietarios</th><th className="r">Alquiler vigente</th><th>Próximo aumento</th><th>Datos</th><th><span className="sr">Acciones</span></th></tr></thead>
               <tbody>
@@ -61,8 +63,8 @@ export default async function Contratos({ searchParams }: { searchParams: Promis
                       <td className="r"><M m={rentInForce(c, period, store.adjustments)} /><div className="small muted">vence el día {c.dueDay}</div></td>
                       <td>{c.adjustment ? (nextAdj ? `${formatPeriod(nextAdj)} · ${INDEX_LABEL[c.adjustment.index]}` : "Sin más aumentos") : "Sin cláusula"}<div className="small muted">hasta {formatDate(c.endDate)}</div></td>
                       <td>{missing.length ? <span className="chip warn">{missing[0]}</span> : <span className="chip ok">Completos</span>}</td>
-                      <td className="act"><IconAction action={hideItemAction} fields={{ key: contractKey(c.id) }} label="Quitar de la lista"
-                        confirm={`¿Quitar ${c.code} de la lista de contratos? No se borra el contrato: sus alquileres siguen apareciendo en Cobranzas y lo podés volver a mostrar.`} /></td>
+                      <td className="act"><IconAction action={deleteContractAction} fields={{ id: c.id }} label="Borrar contrato"
+                        confirm={`¿Borrar ${c.code}? Se borran también sus pagos, gastos y aumentos. No se puede deshacer.`} /></td>
                     </tr>
                   );
                 })}
@@ -91,7 +93,6 @@ export default async function Contratos({ searchParams }: { searchParams: Promis
           </div>
         </details>
       )}
-      <p className="small muted">La carga y edición de contratos llega en la próxima versión. En la demo los contratos vienen precargados.</p>
     </>
   );
 }

@@ -9,7 +9,9 @@ import { approveSettlement, markSettlementInformed, registerExternalTransfer } f
 import { audit } from "@/lib/domain/store-ops";
 import type { Expense, IndexName, PaymentMethod } from "@/lib/domain/types";
 import type { Store } from "@/lib/domain/types";
-import { sampleStore, saveStore, session, today } from "@/lib/server/store";
+import { saveStore, session, today } from "@/lib/server/store";
+import { addContract, deleteContract, resetToEmpty } from "@/lib/domain/contracts";
+import { redirect } from "next/navigation";
 import { chargesFor as _chargesFor } from "@/lib/domain/charges";
 import { clearCharges, restoreCharges } from "@/lib/domain/cleared";
 import { hideItem, showItem } from "@/lib/domain/hidden";
@@ -157,11 +159,53 @@ export async function closePeriodAction(_: ActionResult | null, f: FormData) {
   return run((s, ACTOR, hoy) => (closePeriod(s, str(f, "period"), ACTOR, hoy, str(f, "reason") || undefined), "Mes cerrado. Queda guardado quién y cuándo lo cerró."));
 }
 
-export async function resetDemoAction() {
+/** Borra todos los datos de la cuenta (contratos, personas, pagos, índices). Conserva la cuenta y la suscripción. */
+export async function resetAllAction() {
   const ctx = await session();
   if (!ctx) return;
-  await saveStore(sampleStore(ctx.store.org.id, ctx.store.org.name, ctx.store));
+  await saveStore(resetToEmpty(ctx.store, ctx.actor));
   revalidatePath("/", "layout");
+  redirect("/");
+}
+
+const num = (f: FormData, k: string) => Number(str(f, k).replace(",", "."));
+
+export async function addContractAction(_: ActionResult | null, f: FormData): Promise<ActionResult> {
+  let id = "";
+  const res = await run((s, ACTOR) => {
+    const owners = [0, 1, 2]
+      .map((n) => ({ name: str(f, `owner${n}`), phone: str(f, `ownerPhone${n}`) || undefined, sharePct: str(f, `ownerPct${n}`) ? num(f, `ownerPct${n}`) : NaN }))
+      .filter((o) => o.name);
+    if (owners.length === 1 && Number.isNaN(owners[0].sharePct)) owners[0].sharePct = 100;
+    if (owners.some((o) => Number.isNaN(o.sharePct))) throw new Error("Con más de un propietario, indicá el porcentaje de cada uno.");
+    const idx = str(f, "index");
+    const lag = str(f, "lag");
+    const c = addContract(s, {
+      code: str(f, "code") || undefined,
+      address: str(f, "address"), unit: str(f, "unit") || undefined,
+      tenantName: str(f, "tenant"), tenantPhone: str(f, "tenantPhone") || undefined,
+      owners,
+      startDate: str(f, "startDate"), endDate: str(f, "endDate"),
+      currency: (str(f, "currency") || "ARS") as Currency,
+      rentCents: parseAmount(str(f, "rent")),
+      dueDay: num(f, "dueDay"),
+      commissionPct: str(f, "commission") ? num(f, "commission") : 0,
+      commissionPaidBy: str(f, "commissionPaidBy") === "inquilino" ? "inquilino" : "propietario",
+      adjustment: idx ? { index: idx as IndexName, everyMonths: num(f, "everyMonths"), firstPeriod: str(f, "firstPeriod") || undefined, referenceLagMonths: lag === "" ? undefined : Number(lag), clauseText: str(f, "clause") || undefined } : null,
+      lateFee: str(f, "lateRate") ? { dailyRatePct: num(f, "lateRate"), graceDays: str(f, "grace") ? num(f, "grace") : 0 } : null,
+      notes: str(f, "notes") || undefined,
+    }, ACTOR);
+    id = c.id;
+    return `Contrato ${c.code} cargado.`;
+  });
+  if (res.ok) redirect(`/contratos/${id}`);
+  return res;
+}
+
+export async function deleteContractAction(_: ActionResult | null, f: FormData) {
+  const res = await run((s, ACTOR) => (deleteContract(s, str(f, "id"), ACTOR), "Contrato borrado."));
+  if (res.ok && str(f, "volver")) redirect("/contratos");
+  return res;
 }
 
 /** Saca de la lista de Cobranzas un alquiler pagado ("key"), o todos los pagados del período si no viene "key". */

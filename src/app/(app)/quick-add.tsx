@@ -42,6 +42,7 @@ export function QuickAdd({ store, period, hoy }: { store: Store; period: Period;
           <p className="small muted">Un arreglo, una expensa o un servicio que se descuenta de la liquidación.</p>
           <ActionForm action={addExpenseAction} submit="Cargar gasto" className="stack">
             <input type="hidden" name="period" value={period} />
+            {active.length === 0 && <p className="small missing">Primero cargá un contrato en Contratos.</p>}
             <label className="field">Contrato<select name="contractId" required>{active.map((c) => <option key={c.id} value={c.id}>{c.code} · {propertyLabel(store, c.propertyId)} ({c.currency})</option>)}</select></label>
             <label className="field">Qué fue<input name="description" required placeholder="Ej.: arreglo de canilla" /></label>
             <div className="row">

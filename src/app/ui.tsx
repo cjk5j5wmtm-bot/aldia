@@ -91,3 +91,8 @@ export function IconAction({ action, fields, label, confirm, kind = "trash" }: {
     </form>
   );
 }
+
+/** Botón de formulario que pide confirmar con el diálogo del navegador antes de enviar. */
+export function ConfirmButton({ className, children, message }: { className?: string; children: React.ReactNode; message: string }) {
+  return <button className={className} type="submit" role="menuitem" onClick={(e) => { if (!window.confirm(message)) e.preventDefault(); }}>{children}</button>;
+}

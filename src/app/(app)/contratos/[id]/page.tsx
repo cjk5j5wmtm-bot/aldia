@@ -7,6 +7,8 @@ import { addMonths, formatDate, formatPeriod } from "@/lib/domain/period";
 import { INDEX_LABEL } from "@/lib/domain/types";
 import { periodFrom, requireApp, today } from "@/lib/server/store";
 import { ChargeChip, M, personName, propertyLabel } from "@/lib/view";
+import { deleteContractAction } from "../../../actions";
+import { IconAction } from "../../../ui";
 
 export default async function Contrato({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<Record<string, string | string[] | undefined>> }) {
   const { id } = await params;
@@ -27,6 +29,10 @@ export default async function Contrato({ params, searchParams }: { params: Promi
           <Link href={`/contratos?periodo=${period}`} className="small">← Contratos</Link>
           <h1>{c.code} · {propertyLabel(store, c.propertyId)}</h1>
           <p>{c.currency === "USD" ? "Contrato en dólares" : "Contrato en pesos"} · del {formatDate(c.startDate)} al {formatDate(c.endDate)}</p>
+        </div>
+        <div className="head-actions">
+          <IconAction action={deleteContractAction} fields={{ id: c.id, volver: "1" }} label="Borrar contrato"
+            confirm={`¿Borrar ${c.code}? Se borran también sus pagos, gastos y aumentos. No se puede deshacer.`} />
         </div>
       </div>
 

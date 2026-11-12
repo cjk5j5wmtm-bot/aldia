@@ -66,7 +66,7 @@ export default async function Cobranzas({ searchParams }: { searchParams: Promis
           )}
         </header>
         <div className="body flush tbl">
-          {charges.length === 0 ? <p className="empty">{filter === "pagados" && hidden.length ? "Los pagados de este mes ya los sacaste de la lista. Están en \"Quitados\"." : "No hay alquileres en este filtro."}</p> : (
+          {charges.length === 0 ? <p className="empty">{filter === "pagados" && hidden.length ? "Los pagados de este mes ya los sacaste de la lista. Están en \"Quitados\"." : store.contracts.length === 0 ? <>Todavía no hay contratos. <Link href="/contratos/nuevo">Cargá el primero</Link> y sus alquileres aparecen acá.</> : "No hay alquileres en este filtro."}</p> : (
             <table className="cards">
               <thead><tr><th>Inquilino</th><th>Estado</th><th className="r">Debe</th><th className="act"><span className="sr">Acciones</span></th></tr></thead>
               <tbody>

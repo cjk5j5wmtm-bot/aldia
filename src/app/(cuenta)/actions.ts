@@ -6,7 +6,8 @@ import { redirect } from "next/navigation";
 import { checkPassword, createUser, endSession, findUser, startSession } from "@/lib/server/auth";
 import { billingEnabled, createCheckout, refreshSubscription } from "@/lib/server/billing";
 import { focusPath, parseProfile } from "@/lib/domain/profile";
-import { sampleStore, saveStore, session } from "@/lib/server/store";
+import { emptyStore } from "@/lib/domain/contracts";
+import { saveStore, session } from "@/lib/server/store";
 
 export interface FormState {
   error?: string;
@@ -25,7 +26,7 @@ export async function registerAction(_: FormState | null, f: FormData): Promise<
   try {
     const orgId = `org_${randomBytes(8).toString("hex")}`;
     const user = await createUser({ id: `usr_${randomBytes(8).toString("hex")}`, email, name, orgId, createdAt: new Date().toISOString() }, password);
-    const store = sampleStore(orgId, name);
+    const store = emptyStore(orgId, name);
     store.org.subscription = { status: "sin_pagar", updatedAt: new Date().toISOString() };
     await saveStore(store);
     await startSession(user);

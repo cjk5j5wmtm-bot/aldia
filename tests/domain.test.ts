@@ -371,3 +371,63 @@ describe("quitar de la lista en otras secciones", () => {
     expect(() => hideItem(s2, expenseKey(e.id), "yo")).toThrow(/liquidación aprobada/);
   });
 });
+
+import { addContract, deleteContract, emptyStore, resetToEmpty } from "../src/lib/domain/contracts";
+
+describe("cuentas vacías y contratos propios", () => {
+  const base = {
+    address: "Av. Siempre Viva 742", tenantName: "Inquilina Prueba", owners: [{ name: "Dueño Prueba", sharePct: 100 }],
+    startDate: "2026-01-01", endDate: "2028-01-01", currency: "ARS" as const, rentCents: 50000000, dueDay: 10,
+    commissionPct: 5, commissionPaidBy: "propietario" as const,
+  };
+
+  it("una cuenta nueva no trae nada cargado", () => {
+    const s = emptyStore("org_n", "Nueva");
+    expect(s.org.isDemo).toBe(false);
+    expect([s.contracts, s.people, s.properties, s.indexValues, s.payments].every((x) => x.length === 0)).toBe(true);
+    expect(chargesFor(s, "2026-11", "2026-11-15")).toEqual([]);
+  });
+
+  it("carga un contrato con su alquiler del mes y agrupa al mismo dueño", () => {
+    const s = emptyStore("org_n", "Nueva");
+    const c1 = addContract(s, { ...base, adjustment: { index: "IPC", everyMonths: 3 } }, "yo");
+    const c2 = addContract(s, { ...base, address: "Otra 1", tenantName: "Otro Inquilino", owners: [{ name: "dueño prueba", sharePct: 100 }] }, "yo");
+    expect([c1.code, c2.code]).toEqual(["C-001", "C-002"]);
+    expect(c1.adjustment?.firstPeriod).toBe("2026-04");
+    expect(c1.adjustment?.referenceLagMonths).toBeUndefined();
+    expect(c1.owners[0].ownerId).toBe(c2.owners[0].ownerId);
+    const ch = chargesFor(s, "2026-02", "2026-02-15").find((x) => x.contract.id === c2.id)!;
+    expect(ch.amount.cents).toBe(50000000);
+  });
+
+  it("valida los datos y los porcentajes de propietarios", () => {
+    const s = emptyStore("org_n", "Nueva");
+    expect(() => addContract(s, { ...base, owners: [{ name: "A", sharePct: 60 }, { name: "B", sharePct: 30 }] }, "yo")).toThrow(/100%/);
+    expect(() => addContract(s, { ...base, endDate: "2025-01-01" }, "yo")).toThrow(/posterior/);
+    expect(() => addContract(s, { ...base, rentCents: 0 }, "yo")).toThrow(/mayor a cero/);
+    expect(s.contracts).toHaveLength(0);
+  });
+
+  it("borrar un contrato borra sus pagos, gastos y personas que ya no se usan", () => {
+    const s = emptyStore("org_n", "Nueva");
+    const c = addContract(s, base, "yo");
+    const { payment } = recordPayment(s, { amount: money(50000000, "ARS"), method: "transferencia", effectiveDate: "2026-02-10", source: "manual", status: "confirmado" }, "yo");
+    allocate(s, payment.id, c.id, "2026-02", 50000000, "yo", "2026-02-15");
+    s.expenses.push({ id: "g1", orgId: s.org.id, contractId: c.id, description: "x", category: "otro", amount: money(100, "ARS"), date: "2026-02-01", bornBy: "propietario", period: "2026-02", status: "pendiente" });
+    deleteContract(s, c.id, "yo");
+    expect(s.contracts).toHaveLength(0);
+    expect(s.payments.find((p) => p.id === payment.id)).toBeUndefined();
+    expect(s.expenses).toHaveLength(0);
+    expect(s.people).toHaveLength(0);
+    expect(s.properties).toHaveLength(0);
+  });
+
+  it("empezar de cero borra los ejemplos y conserva la cuenta", () => {
+    const demo = demoStore("org_t", "Test");
+    demo.org.onboarded = true;
+    const s = resetToEmpty(demo, "yo");
+    expect(s.contracts).toHaveLength(0);
+    expect(s.org.isDemo).toBe(false);
+    expect(s.org.onboarded).toBe(true);
+  });
+});
