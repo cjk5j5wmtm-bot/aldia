@@ -172,7 +172,13 @@ export default async function Cierre({ searchParams }: { searchParams: Promise<R
             <header><h2>{step.title}</h2><span className={`chip ${step.complete ? "ok" : "warn"}`}>{step.complete ? "Completo" : "Pendiente"}</span></header>
             <div className="body">
               <p className="muted" style={{ margin: 0 }}>{step.summary}.</p>
-              {stepTasks(k).length === 0 && <p className="small muted">No hay nada pendiente en esta etapa.</p>}
+              {stepTasks(k).length === 0 && (
+                <p className="small muted">{step.complete ? "No hay nada pendiente en esta etapa."
+                  : k === "cobrar" ? "Nadie está atrasado. Cada alquiler aparece acá 5 días antes de vencer."
+                  : k === "liquidar" && !st.steps[2].complete ? "Se habilita cuando termines de cobrar y conciliar los pagos."
+                  : k === "conciliar" && !st.steps[1].complete ? "Se completa cuando todos los alquileres estén cobrados y los pagos verificados."
+                  : "Esta etapa se completa cuando entra la plata de cada propietario."}</p>
+              )}
               {stepTasks(k).length > 0 && (
                 <ul className="tasks" style={{ margin: "0 -20px", borderTop: "1px solid var(--line)" }}>
                   {stepTasks(k).slice(0, 8).map((t) => (

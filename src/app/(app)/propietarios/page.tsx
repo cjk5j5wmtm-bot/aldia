@@ -1,3 +1,4 @@
+import Link from "next/link";
 import { ownerSummaryDraft } from "@/lib/domain/messages";
 import { formatDate, formatPeriod } from "@/lib/domain/period";
 import { computeSettlement, findSettlement, ownersWithContracts, settlementLabel } from "@/lib/domain/settlements";
@@ -30,6 +31,10 @@ export default async function Propietarios({ searchParams }: { searchParams: Pro
         <div><h1>Propietarios</h1><p>Cuánto le toca a cada dueño en {formatPeriod(period)}.</p></div>
         <div className="head-actions"><PeriodPicker period={period} base="/propietarios" /><QuickAdd store={store} period={period} hoy={hoy} /></div>
       </div>
+      <nav className="tabs" aria-label="Ver">
+        <Link href={`/contratos?periodo=${period}`}>Contratos</Link>
+        <Link href={`/propietarios?periodo=${period}`} aria-current="page">Propietarios</Link>
+      </nav>
       {all.length === 0 && <p className="muted">No hay propietarios con contratos activos en este período.</p>}
       {all.length > 0 && list.length === 0 && <p className="muted">Sacaste a todos los propietarios de la lista de este mes. Están abajo, en "Quitados".</p>}
       {list.map(({ ownerId, currency }) => {
@@ -84,14 +89,18 @@ export default async function Propietarios({ searchParams }: { searchParams: Pro
               {!rec && s.blockers.length > 0 && <p className="small" style={{ fontWeight: 500 }}>Antes de aprobar, falta resolver:</p>}
               {!rec && s.blockers.map((b) => <div key={b} className="missing">• {b}</div>)}
               {!rec && s.blockers.length > 0 && <p className="small muted">El botón para aprobar aparece cuando esté todo resuelto.</p>}
+              {!rec && s.blockers.length === 0 && s.collected.cents === 0 && <p className="small missing">Todavía no entró ningún alquiler de este propietario. Si lo aprobás ahora, la liquidación queda en cero.</p>}
               {!rec && s.blockers.length === 0 && (
-                <ActionForm action={approveSettlementAction} submit="Aprobar liquidación" confirm="¿Aprobar? El detalle queda guardado tal como está ahora.">
+                <ActionForm action={approveSettlementAction} submit="Aprobar liquidación" variant={s.collected.cents === 0 ? "ghost" : "primary"} confirm="¿Aprobar? El detalle queda guardado tal como está ahora.">
                   <input type="hidden" name="ownerId" value={ownerId} /><input type="hidden" name="period" value={period} /><input type="hidden" name="currency" value={currency} />
                 </ActionForm>
               )}
+              <div className="row">
+                <Link className={rec ? "btn" : "btn ghost"} href={`/resumen?periodo=${period}&propietario=${ownerId}&moneda=${currency}`}>{rec ? "Resumen para el propietario (PDF)" : "Ver borrador del resumen"}</Link>
+              </div>
               {rec && (
                 <details>
-                  <summary>Resumen para el propietario</summary>
+                  <summary>Texto para mandar por mensaje</summary>
                   {draft.warnings.map((w) => <p key={w} className="small missing">{w}</p>)}
                   <CopyText text={draft.text} />
                   {rec.status === "aprobada" && (

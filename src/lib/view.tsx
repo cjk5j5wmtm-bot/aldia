@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { CHARGE_LABEL, type Charge } from "./domain/charges";
 import { formatMoney, sum, type Currency, type Money } from "./domain/money";
-import { addMonths, formatPeriod, type Period } from "./domain/period";
+import { addMonths, dueText, formatPeriod, type Period } from "./domain/period";
 import type { Store } from "./domain/types";
 import type { Step } from "./domain/close";
 
@@ -43,9 +43,11 @@ export function PeriodPicker({ period, base }: { period: Period; base: string })
 }
 
 export function ChargeChip({ c }: { c: Charge }) {
-  const cls = c.status === "pagado" ? "ok" : c.status === "vencido" ? "bad" : "warn";
-  const text = c.status === "vencido" ? `${CHARGE_LABEL.vencido} hace ${c.daysLate} días` : CHARGE_LABEL[c.status];
-  return <span className={`chip ${cls}`}>{text}</span>;
+  if (c.status === "pagado") return <span className="chip ok">{CHARGE_LABEL.pagado}</span>;
+  const d = dueText(c.daysUntilDue);
+  // Pago parcial que todavía no venció: se aclara que pagó una parte.
+  const text = c.status === "parcial" ? `${CHARGE_LABEL.parcial} · ${d.text.toLowerCase()}` : d.text;
+  return <span className={`chip ${d.tone}`}>{text}</span>;
 }
 
 /** Totales por moneda: nunca se suman pesos con dólares. */

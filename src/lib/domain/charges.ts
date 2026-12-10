@@ -11,7 +11,7 @@ export const CHARGE_LABEL: Record<ChargeStatus, string> = {
   pagado: "Pagado",
   parcial: "Pago parcial",
   vencido: "Vencido",
-  por_vencer: "Por vencer",
+  por_vencer: "A vencer",
 };
 
 export interface LateFeeCalc {
@@ -36,6 +36,8 @@ export interface Charge {
   balance: Money;
   status: ChargeStatus;
   daysLate: number;
+  /** Días desde hoy hasta el vencimiento (negativo si ya venció). */
+  daysUntilDue: number;
   lateFee: LateFeeCalc | null;
   lastPaymentDate?: ISODate;
 }
@@ -115,6 +117,7 @@ export function chargeFor(store: Store, contract: Contract, period: Period, asOf
   return {
     key, contract, period, dueDate: due, amount, provisional, confirmed, informed, balance, status,
     daysLate: balance.cents > 0 ? Math.max(0, late) : 0,
+    daysUntilDue: -late,
     lateFee: lateFeeFor(contract, amount, due, chunks, asOf),
     lastPaymentDate,
   };

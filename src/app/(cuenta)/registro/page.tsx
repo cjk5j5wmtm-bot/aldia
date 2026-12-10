@@ -9,7 +9,7 @@ export default async function Registro() {
     <>
       <h1>Creá tu cuenta</h1>
       <p className="muted">
-        Arrancás con datos de ejemplo para conocer la app.
+        Tu cuenta arranca vacía: cargás tus contratos (o los importás desde Excel) y Aldia arma el mes solo.
         {billingEnabled() && ` La suscripción cuesta ${priceLabel()} por mes y se paga con Mercado Pago.`}
       </p>
       <RegisterForm />

@@ -10,6 +10,40 @@ import { formatPeriod } from "@/lib/domain/period";
 import { periodFrom, requireApp, today } from "@/lib/server/store";
 import { M, PeriodPicker, totalsByCurrency } from "@/lib/view";
 import { receivableTotals } from "@/lib/domain/receivables";
+import { weekAhead, type WeekDay } from "@/lib/domain/week";
+import { formatDate } from "@/lib/domain/period";
+
+const WD = ["dom", "lun", "mar", "mié", "jue", "vie", "sáb"];
+const dayLabel = (d: string, hoy: string) => (d === hoy ? "Hoy" : WD[new Date(`${d}T12:00:00Z`).getUTCDay()]);
+
+/** Lo que tiene que entrar en los próximos 7 días, día por día (alquileres y cuotas juntos). */
+function Week({ week, hoy }: { week: { overdue: WeekDay; days: WeekDay[] }; hoy: string }) {
+  const any = week.overdue.items.length + week.days.reduce((n, d) => n + d.items.length, 0);
+  if (!any) return null;
+  const Cell = ({ d, label, sub, cls }: { d: WeekDay; label: string; sub: string; cls?: string }) => {
+    const empty = d.items.length === 0;
+    const body = (
+      <>
+        <span className="wk-day">{label}</span>
+        <span className="wk-date">{sub}</span>
+        <span className="wk-amt">{empty ? "—" : d.totals.map((t) => <M key={t.currency} m={t} />)}</span>
+        <span className="wk-n">{empty ? "Nada" : `${d.items.length} ${d.items.length === 1 ? "cobro" : "cobros"}`}</span>
+      </>
+    );
+    const title = d.items.map((i) => `${i.who}: ${i.what}`).join("\n");
+    return empty ? <div className={`wk-cell empty ${cls ?? ""}`}>{body}</div>
+      : <Link className={`wk-cell ${cls ?? ""}`} href={d.items[0].href} title={title}>{body}</Link>;
+  };
+  return (
+    <section className="week" aria-label="Lo que entra esta semana">
+      <div className="section-title"><h2>Lo que entra esta semana</h2><span className="small muted">Alquileres y cuotas a cobrar</span></div>
+      <div className="wk-grid">
+        {week.overdue.items.length > 0 && <Cell d={week.overdue} label="Atrasado" sub="ya venció" cls="late" />}
+        {week.days.map((d) => <Cell key={d.date} d={d} label={dayLabel(d.date, hoy)} sub={formatDate(d.date).replace(/ de \d{4}$/, "").replace(/ \d{4}$/, "")} cls={d.date === hoy ? "today" : undefined} />)}
+      </div>
+    </section>
+  );
+}
 
 const Task = ({ t, period, hidden, next }: { t: CloseTask; period: string; hidden?: boolean; next?: boolean }) => (
   <li className={next ? "next" : undefined}>
@@ -36,12 +70,14 @@ export default async function Home({ searchParams }: { searchParams: Promise<Rec
   const hoy = today(store);
   const st = closeStatus(store, period, hoy);
   const charges = chargesFor(store, period, hoy);
-  const [main, ...others] = totalsByCurrency(charges);
+  const totals = totalsByCurrency(charges);
+  const week = weekAhead(store, hoy);
   const late = charges.filter((c) => c.status === "vencido").length;
   const shown = st.tasks.filter((t) => !isHidden(store, taskKey(period, t.id)));
   const hiddenTasks = st.tasks.filter((t) => isHidden(store, taskKey(period, t.id)));
-  // Primero lo que frena el cierre, después lo que conviene revisar. Dentro de cada grupo, en el orden de las etapas.
-  const ordered = [...shown.filter((t) => t.severity === "bloquea"), ...shown.filter((t) => t.severity !== "bloquea")];
+  // En el orden de las etapas (primero preparar, después cobrar...). Dentro de cada etapa, lo que frena el cierre primero.
+  const STEP_ORDER = ["preparar", "cobrar", "conciliar", "liquidar", "cerrar"];
+  const ordered = [...shown].sort((a, b) => STEP_ORDER.indexOf(a.step) - STEP_ORDER.indexOf(b.step) || (a.severity === b.severity ? 0 : a.severity === "bloquea" ? -1 : 1));
   const doneSteps = st.steps.filter((s) => s.complete).length;
   const current = st.steps.find((s) => !s.complete);
   const aCobrar = receivableTotals(store, hoy).filter((t) => t.balance.cents > 0);
@@ -72,34 +108,31 @@ export default async function Home({ searchParams }: { searchParams: Promise<Rec
           <div className="empty-state">
             <b>Tu cuenta está lista y vacía.</b>
             <span className="muted small">Cargá tu primer contrato y Aldia arma solo las cobranzas, los aumentos y la liquidación de cada mes.</span>
-            <Link className="btn" href="/contratos/nuevo" style={{ marginTop: 8 }}>Cargar mi primer contrato</Link>
+            <div className="row" style={{ marginTop: 8, justifyContent: "center" }}><Link className="btn" href="/contratos/nuevo">Cargar mi primer contrato</Link><Link className="btn ghost" href="/contratos/importar">Importar desde Excel</Link></div>
           </div>
         </section>
       )}
 
-      {store.contracts.length > 0 && <>
-      {main && (
+      {store.contracts.length > 0 && <div className="home-order">
+      {totals.length > 0 && (
         <div className="kpis">
           <div className="kpi">
             <span>Cobrado</span>
-            <b><M m={main.received} /></b>
+            {totals.map((t) => <b key={t.currency}><M m={t.received} /></b>)}
             <small>Pagos verificados de {formatPeriod(period)}</small>
           </div>
           <div className="kpi">
             <span>Falta cobrar</span>
-            <b><M m={main.pending} /></b>
-            <small>{main.provisional ? "Incluye alquileres con aumento sin aprobar" : "Saldo de los alquileres del mes"}</small>
+            {totals.map((t) => <b key={t.currency}><M m={t.pending} /></b>)}
+            <small>{totals.some((t) => t.provisional) ? "Incluye alquileres con aumento sin aprobar" : "Saldo de los alquileres del mes"}</small>
           </div>
-          <div className={`kpi ${shown.length ? "alert" : ""}`}>
-            <span>Requieren atención</span>
-            <b className="num">{shown.length}</b>
-            <small>{late ? `${late} alquiler${late === 1 ? "" : "es"} vencido${late === 1 ? "" : "s"}` : "Ningún alquiler vencido"}</small>
+          <div className={`kpi ${late ? "alert" : ""}`}>
+            <span>Vencidos</span>
+            <b className="num">{late}</b>
+            <small>{late ? `alquiler${late === 1 ? "" : "es"} sin pagar después del vencimiento` : "Nadie está atrasado"}</small>
           </div>
         </div>
       )}
-      {others.map((t) => (
-        <p key={t.currency} className="small muted" style={{ marginTop: 8 }}>En dólares: cobrado {formatMoney(t.received)}, falta cobrar {formatMoney(t.pending)}.</p>
-      ))}
 
       <div className="progress" aria-label="Avance del cierre">
         <span><b>Cierre de {formatPeriod(period)}</b> <span className="muted">· {st.closed ? "cerrado" : `${doneSteps} de ${st.steps.length} etapas completas`}</span></span>
@@ -107,6 +140,9 @@ export default async function Home({ searchParams }: { searchParams: Promise<Rec
         <Link href={`/cierre?periodo=${period}`} className="small">{current && !st.closed ? `Seguir: ${current.title.toLowerCase()}` : "Ver el cierre"}</Link>
       </div>
 
+      {!st.closed && <Week week={week} hoy={hoy} />}
+
+      <div className="home-tasks">
       <div className="section-title">
         <h2>Pendientes</h2>
         {ordered.length > 0 && <span className="small muted">{ordered.length}</span>}
@@ -129,13 +165,15 @@ export default async function Home({ searchParams }: { searchParams: Promise<Rec
         )}
       </section>
 
+      </div>
+
       {hiddenTasks.length > 0 && (
         <details className="section">
           <summary>Quitados de la lista ({hiddenTasks.length})</summary>
           <ul className="tasks">{hiddenTasks.map((t) => <Task key={t.id} t={t} period={period} hidden />)}</ul>
         </details>
       )}
-      </>}
+      </div>}
     </>
   );
 }

@@ -96,3 +96,8 @@ export function IconAction({ action, fields, label, confirm, kind = "trash" }: {
 export function ConfirmButton({ className, children, message }: { className?: string; children: React.ReactNode; message: string }) {
   return <button className={className} type="submit" role="menuitem" onClick={(e) => { if (!window.confirm(message)) e.preventDefault(); }}>{children}</button>;
 }
+
+/** Abre el diálogo de impresión del navegador (desde ahí se guarda como PDF). */
+export function PrintButton({ label = "Imprimir o guardar PDF" }: { label?: string }) {
+  return <button type="button" className="btn" onClick={() => window.print()}>{label}</button>;
+}

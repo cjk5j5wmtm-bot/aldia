@@ -4,6 +4,8 @@ import type { ISODate, Period } from "./period";
 import { allocated } from "./payments";
 import { computeSettlement, findSettlement, ownersWithContracts } from "./settlements";
 import { audit, now } from "./store-ops";
+import { formatMoney } from "./money";
+import { dueText } from "./period";
 import type { Store } from "./types";
 
 export type StepKey = "preparar" | "cobrar" | "conciliar" | "liquidar" | "cerrar";
@@ -60,11 +62,20 @@ export function closeStatus(store: Store, period: Period, asOf: ISODate): CloseS
     tasks.push({ id: `exp:${e.id}`, step: "preparar", severity: "bloquea", title: `Revisar el gasto "${e.description}"`, detail: `${c?.code ?? ""}: confirmalo o descartalo antes de liquidar.`, href: `/cierre?periodo=${period}&paso=preparar#gastos` });
   }
 
-  // B. Cobrar.
+  // B. Cobrar: quién debe, del vencido al que vence más tarde.
   const charges = chargesFor(store, period, asOf);
   const paid = charges.filter((c) => c.status === "pagado");
-  for (const ch of charges.filter((c) => c.status === "vencido" || (c.status === "parcial" && c.daysLate > 0))) {
-    tasks.push({ id: `late:${ch.key}`, step: "cobrar", severity: "revisar", title: `${ch.contract.code}: alquiler vencido hace ${ch.daysLate} días`, detail: "Mandá un recordatorio o registrá el pago si ya lo hizo.", href: `/cobranzas?periodo=${period}` });
+  const tenantOf = (c: (typeof charges)[number]) => store.people.find((p) => p.id === c.contract.tenantIds[0])?.name ?? c.contract.code;
+  // Solo lo vencido o lo que vence en los próximos 5 días: el resto todavía no pide nada.
+  for (const ch of charges.filter((c) => c.balance.cents > 0 && c.daysUntilDue <= 5).sort((a, b) => a.dueDate.localeCompare(b.dueDate))) {
+    const due = dueText(ch.daysUntilDue);
+    const late = ch.daysUntilDue < 0;
+    tasks.push({
+      id: `${late ? "late" : "due"}:${ch.key}`, step: "cobrar", severity: "revisar",
+      title: late ? `Cobrarle a ${tenantOf(ch)}: alquiler ${due.text.toLowerCase()}` : `Cobrarle a ${tenantOf(ch)}: ${due.text.toLowerCase()}`,
+      detail: `${ch.contract.code} · saldo ${formatMoney(ch.balance)}. ${late ? "Mandá un recordatorio o registrá el pago si ya lo hizo." : "Registrá el pago cuando entre."}`,
+      href: `/cobranzas?periodo=${period}#${ch.contract.id}`,
+    });
   }
 
   // C. Conciliar.
@@ -83,6 +94,9 @@ export function closeStatus(store: Store, period: Period, asOf: ISODate): CloseS
   let liqOk = 0;
   for (const o of owners) {
     if (findSettlement(store, o.ownerId, period, o.currency)) { liqOk++; continue; }
+    // No se liquida lo que todavía no entró: la tarea aparece recién cuando se cobró algo de ese propietario.
+    const ownerCharges = charges.filter((c) => c.contract.currency === o.currency && c.contract.owners.some((x) => x.ownerId === o.ownerId));
+    if (!ownerCharges.some((c) => c.confirmed.cents > 0)) continue;
     const s = computeSettlement(store, o.ownerId, period, o.currency, asOf);
     const name = store.people.find((p) => p.id === o.ownerId)?.name ?? o.ownerId;
     // Si lo que la frena ya figura como otra tarea (aumento, gasto, pago), no se repite en la lista.
@@ -100,9 +114,11 @@ export function closeStatus(store: Store, period: Period, asOf: ISODate): CloseS
   ];
   for (const s of steps) if (s.key !== "cerrar") s.complete = !tasks.some((t) => t.step === s.key && t.severity === "bloquea") && (s.key !== "cobrar" || paid.length === charges.length);
   steps[3].complete = liqOk === owners.length;
+  // Las etapas van en orden: no se puede dar por conciliado o liquidado algo que todavía no se cobró.
+  for (let i = 2; i < 4; i++) if (!steps[i - 1].complete) steps[i].complete = false;
   const blockers = tasks.filter((t) => t.severity === "bloquea");
   if (liqOk < owners.length && !blockers.some((t) => t.step === "liquidar")) {
-    blockers.push({ id: "liq:pendientes", step: "liquidar", severity: "bloquea", title: `${owners.length - liqOk} liquidaciones sin aprobar`, detail: "Se habilitan cuando se resuelvan los pendientes de arriba.", href: `/propietarios?periodo=${period}` });
+    blockers.push({ id: "liq:pendientes", step: "liquidar", severity: "bloquea", title: `${owners.length - liqOk} liquidaciones sin aprobar`, detail: "Cada una se habilita cuando entra plata de ese propietario.", href: `/propietarios?periodo=${period}` });
   }
   return { period, closed, steps, tasks, blockers };
 }
