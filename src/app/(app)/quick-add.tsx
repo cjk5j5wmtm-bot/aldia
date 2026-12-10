@@ -5,6 +5,7 @@ import { METHOD_LABEL, type Store } from "@/lib/domain/types";
 import { personName, propertyLabel } from "@/lib/view";
 import { addExpenseAction, recordPaymentAction } from "../actions";
 import { ActionForm, CloseDetails } from "../ui";
+import { ReceivableForm } from "./receivable-form";
 
 /** Botón "+" del encabezado: cargar un pago o un gasto desde cualquier pantalla. */
 export function QuickAdd({ store, period, hoy }: { store: Store; period: Period; hoy: string }) {
@@ -12,7 +13,7 @@ export function QuickAdd({ store, period, hoy }: { store: Store; period: Period;
   const active = store.contracts.filter((c) => contractCoversPeriod(c, period));
   return (
     <details className="pop">
-      <summary className="btn plus" aria-label="Agregar un pago o un gasto" title="Agregar">+</summary>
+      <summary className="btn plus" aria-label="Agregar un pago, un gasto o una operación a cobrar" title="Agregar">+</summary>
       <div className="pop-body">
         <CloseDetails />
         <details open name="agregar">
@@ -55,6 +56,11 @@ export function QuickAdd({ store, period, hoy }: { store: Store; period: Period;
             </div>
             <label className="field">Proveedor (opcional)<input name="provider" /></label>
           </ActionForm>
+        </details>
+        <details name="agregar">
+          <summary><b>Operación a cobrar</b></summary>
+          <p className="small muted">Una venta u operación cerrada que se cobra más adelante, en un pago o en cuotas.</p>
+          <ReceivableForm hoy={hoy} />
         </details>
       </div>
     </details>

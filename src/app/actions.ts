@@ -15,6 +15,8 @@ import { redirect } from "next/navigation";
 import { chargesFor as _chargesFor } from "@/lib/domain/charges";
 import { clearCharges, restoreCharges } from "@/lib/domain/cleared";
 import { hideItem, showItem } from "@/lib/domain/hidden";
+import { addReceivable, deleteCollection, deleteInstallment, deleteReceivable, editInstallment, recordCollection, type ReceivableKind } from "@/lib/domain/receivables";
+import { formatMoney } from "@/lib/domain/money";
 
 export interface ActionResult {
   ok: boolean;
@@ -235,4 +237,59 @@ export async function hideItemAction(_: ActionResult | null, f: FormData) {
 
 export async function showItemAction(_: ActionResult | null, f: FormData) {
   return run((s, ACTOR) => (showItem(s, str(f, "key"), ACTOR), "Volvió a la lista."));
+}
+
+// ── Operaciones a cobrar (ventas en cuotas, saldos a cobrar más adelante) ──
+
+export async function addReceivableAction(_: ActionResult | null, f: FormData) {
+  return run((s, ACTOR) => {
+    const plan = str(f, "plan");
+    const count = plan === "cuotas" ? num(f, "count") : 1;
+    const r = addReceivable(s, {
+      kind: (str(f, "kind") || "venta") as ReceivableKind,
+      title: str(f, "title"),
+      debtorName: str(f, "debtor"),
+      debtorPhone: str(f, "phone") || undefined,
+      currency: (str(f, "currency") || "ARS") as Currency,
+      totalCents: parseAmount(str(f, "total")),
+      count,
+      firstDue: str(f, "firstDue"),
+      everyMonths: plan === "cuotas" ? (str(f, "every") ? num(f, "every") : 1) : 1,
+      notes: str(f, "notes") || undefined,
+    }, ACTOR);
+    return r.installments.length === 1 ? `"${r.title}" cargada: un pago a cobrar.` : `"${r.title}" cargada en ${r.installments.length} cuotas.`;
+  });
+}
+
+export async function collectAction(_: ActionResult | null, f: FormData) {
+  return run((s, ACTOR, hoy) => {
+    const amount = str(f, "amount");
+    const c = recordCollection(s, str(f, "id"), {
+      date: str(f, "date") || hoy,
+      amountCents: amount ? parseAmount(amount) : undefined,
+      method: (str(f, "method") || "transferencia") as PaymentMethod,
+      note: str(f, "note") || undefined,
+    }, ACTOR, hoy);
+    return `Cobro de ${formatMoney(c.amount)} registrado.`;
+  });
+}
+
+export async function deleteCollectionAction(_: ActionResult | null, f: FormData) {
+  return run((s, ACTOR) => (deleteCollection(s, str(f, "id"), str(f, "collectionId"), ACTOR), "Cobro borrado."));
+}
+
+export async function deleteReceivableAction(_: ActionResult | null, f: FormData) {
+  return run((s, ACTOR) => (deleteReceivable(s, str(f, "id"), ACTOR), "Operación borrada."));
+}
+
+export async function deleteInstallmentAction(_: ActionResult | null, f: FormData) {
+  return run((s, ACTOR, hoy) => (deleteInstallment(s, str(f, "id"), str(f, "installmentId"), ACTOR, hoy), "Cuota borrada."));
+}
+
+export async function editInstallmentAction(_: ActionResult | null, f: FormData) {
+  return run((s, ACTOR) => {
+    const amount = str(f, "amount");
+    editInstallment(s, str(f, "id"), str(f, "installmentId"), { dueDate: str(f, "dueDate") || undefined, amountCents: amount ? parseAmount(amount) : undefined }, ACTOR);
+    return "Cuota actualizada.";
+  });
 }

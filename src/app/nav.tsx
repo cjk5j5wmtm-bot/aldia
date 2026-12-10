@@ -9,6 +9,7 @@ const ICONS: Record<string, React.ReactNode> = {
   "/cobranzas": <><rect x="2" y="6" width="20" height="13" rx="2" /><path d="M2 10h20M6 15h4" /></>,
   "/propietarios": <><circle cx="12" cy="8" r="4" /><path d="M4 21c1.5-4 4.5-6 8-6s6.5 2 8 6" /></>,
   "/contratos": <><path d="M7 3h7l5 5v13H7z" /><path d="M14 3v5h5M10 13h6M10 17h6" /></>,
+  "/a-cobrar": <><circle cx="12" cy="12" r="9" /><path d="M12 7v5l3 2" /></>,
 };
 
 const ITEMS = [
@@ -17,9 +18,10 @@ const ITEMS = [
   { href: "/cobranzas", label: "Cobranzas" },
   { href: "/propietarios", label: "Propietarios" },
   { href: "/contratos", label: "Contratos" },
+  { href: "/a-cobrar", label: "A cobrar" },
 ];
 
-const SHORT: Record<string, string> = { "/": "Inicio", "/cierre": "Cierre", "/cobranzas": "Cobranzas", "/propietarios": "Dueños", "/contratos": "Contratos" };
+const SHORT: Record<string, string> = { "/": "Inicio", "/cierre": "Cierre", "/cobranzas": "Cobranzas", "/propietarios": "Dueños", "/contratos": "Contratos", "/a-cobrar": "A cobrar" };
 
 /** Menú de secciones: lateral en escritorio y barra inferior en celular (variant="tabbar"). */
 export function Nav({ variant = "side" }: { variant?: "side" | "tabbar" }) {

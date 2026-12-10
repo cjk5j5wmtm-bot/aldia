@@ -9,7 +9,7 @@ export function emptyStore(orgId: string, name: string): Store {
     org: { id: orgId, name, isDemo: false },
     people: [], properties: [], contracts: [], indexValues: [], adjustments: [],
     payments: [], expenses: [], settlements: [], closes: [], audit: [],
-    clearedCharges: [], hiddenItems: [], seq: 1000,
+    clearedCharges: [], hiddenItems: [], receivables: [], seq: 1000,
   };
 }
 

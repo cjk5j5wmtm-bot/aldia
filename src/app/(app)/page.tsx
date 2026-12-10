@@ -9,6 +9,7 @@ import { formatMoney } from "@/lib/domain/money";
 import { formatPeriod } from "@/lib/domain/period";
 import { periodFrom, requireApp, today } from "@/lib/server/store";
 import { M, PeriodPicker, totalsByCurrency } from "@/lib/view";
+import { receivableTotals } from "@/lib/domain/receivables";
 
 const Task = ({ t, period, hidden, next }: { t: CloseTask; period: string; hidden?: boolean; next?: boolean }) => (
   <li className={next ? "next" : undefined}>
@@ -43,6 +44,7 @@ export default async function Home({ searchParams }: { searchParams: Promise<Rec
   const ordered = [...shown.filter((t) => t.severity === "bloquea"), ...shown.filter((t) => t.severity !== "bloquea")];
   const doneSteps = st.steps.filter((s) => s.complete).length;
   const current = st.steps.find((s) => !s.complete);
+  const aCobrar = receivableTotals(store, hoy).filter((t) => t.balance.cents > 0);
 
   return (
     <>
@@ -53,6 +55,17 @@ export default async function Home({ searchParams }: { searchParams: Promise<Rec
         </div>
         <div className="head-actions"><PeriodPicker period={period} base="/" /><QuickAdd store={store} period={period} hoy={hoy} /></div>
       </div>
+
+      {aCobrar.length > 0 && (
+        <Link href="/a-cobrar" className="strip">
+          <span><b>A cobrar</b> <span className="muted">· ventas y operaciones en cuotas</span></span>
+          <span className="strip-nums">
+            {aCobrar.map((t) => (
+              <span key={t.currency}>{t.overdue.cents > 0 && <span className="chip bad">Vencido {formatMoney(t.overdue)}</span>} Falta <M m={t.balance} /></span>
+            ))}
+          </span>
+        </Link>
+      )}
 
       {store.contracts.length === 0 && (
         <section className="section">

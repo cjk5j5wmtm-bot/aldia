@@ -1,3 +1,4 @@
+import type { Receivable } from "./receivables";
 import type { Currency, Money, RoundingRule } from "./money";
 import type { ISODate, Period } from "./period";
 
@@ -284,5 +285,7 @@ export interface Store {
   clearedCharges?: string[];
   /** Otros elementos que el usuario sacó de la vista: "tarea:<período>:<id>", "pago:<id>", "liq:<id>". Solo afecta la vista. */
   hiddenItems?: string[];
+  /** Operaciones cerradas a cobrar (ventas en cuotas, saldos de precio, comisiones). Ver receivables.ts. */
+  receivables?: Receivable[];
   seq: number;
 }
