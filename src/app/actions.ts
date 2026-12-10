@@ -293,3 +293,22 @@ export async function editInstallmentAction(_: ActionResult | null, f: FormData)
     return "Cuota actualizada.";
   });
 }
+
+/** Importa contratos desde una planilla. Importa las filas sin errores y devuelve cuáles no se pudieron. */
+export async function importContractsAction(_: ActionResult | null, f: FormData): Promise<ActionResult> {
+  const { parseContractsTable } = await import("@/lib/domain/import");
+  const parsed = parseContractsTable(str(f, "text"));
+  if (parsed.missingColumns.length) return { ok: false, message: `Faltan columnas: ${parsed.missingColumns.join(", ")}.` };
+  let ok = 0;
+  const failed: string[] = [];
+  const res = await run((s, ACTOR) => {
+    for (const r of parsed.rows) {
+      if (!r.input) { failed.push(`fila ${r.line}`); continue; }
+      try { addContract(s, r.input, ACTOR); ok++; } catch (e) { failed.push(`fila ${r.line} (${e instanceof Error ? e.message : "error"})`); }
+    }
+    if (!ok) throw new Error("No se importó ningún contrato. Revisá los errores de la vista previa.");
+    return `Importé ${ok} contrato${ok === 1 ? "" : "s"}.${failed.length ? ` No se importaron: ${failed.join(", ")}.` : ""}`;
+  });
+  if (res.ok && !failed.length) redirect("/contratos");
+  return res;
+}

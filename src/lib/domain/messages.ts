@@ -47,3 +47,19 @@ export function ownerSummaryDraft(store: Store, s: SettlementBreakdown, approved
   ].join("\n\n");
   return { to: owner?.name ?? s.ownerId, phone: owner?.phone, text, warnings };
 }
+
+/**
+ * Link de WhatsApp con el mensaje ya escrito. Si no hay teléfono, abre WhatsApp para elegir el contacto.
+ * Números argentinos: se sacan espacios y guiones, el 0 inicial y el 15, y se agrega 549 si no tiene código de país.
+ */
+export function whatsappLink(text: string, phone?: string): string {
+  let d = (phone ?? "").replace(/\D/g, "");
+  if (d.startsWith("00")) d = d.slice(2);
+  else if (d.startsWith("0")) d = d.slice(1);
+  // Formato local con "15" (ej.: 11 15 5555 4444): se saca el 15 que va después del código de área.
+  if (d.length === 12 && !d.startsWith("54")) {
+    for (const k of [2, 3, 4]) if (d.slice(k, k + 2) === "15") { d = d.slice(0, k) + d.slice(k + 2); break; }
+  }
+  if (d && !d.startsWith("54") && d.length <= 11) d = `549${d}`;
+  return `https://wa.me/${d}?text=${encodeURIComponent(text)}`;
+}

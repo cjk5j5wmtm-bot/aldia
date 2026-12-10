@@ -2,14 +2,14 @@ import Link from "next/link";
 import { chargesFor } from "@/lib/domain/charges";
 import { formatMoney } from "@/lib/domain/money";
 import { formatDate, formatPeriod } from "@/lib/domain/period";
-import { reminderDraft } from "@/lib/domain/messages";
+import { reminderDraft, whatsappLink } from "@/lib/domain/messages";
 import { unallocated } from "@/lib/domain/payments";
 import { METHOD_LABEL } from "@/lib/domain/types";
 import { periodFrom, requireApp, today } from "@/lib/server/store";
 import { ChargeChip, M, PeriodPicker, personName, propertyLabel } from "@/lib/view";
 import { isHidden, paymentKey } from "@/lib/domain/hidden";
-import { allocateAction, clearChargesAction, hideItemAction, confirmPaymentAction, restoreChargesAction, reverseAllocationAction } from "../../actions";
-import { ActionForm, CopyText, IconAction } from "../../ui";
+import { allocateAction, recordPaymentAction, clearChargesAction, hideItemAction, confirmPaymentAction, restoreChargesAction, reverseAllocationAction } from "../../actions";
+import { ActionForm, CloseDetails, CopyText, IconAction } from "../../ui";
 import { QuickAdd } from "../quick-add";
 
 export default async function Cobranzas({ searchParams }: { searchParams: Promise<Record<string, string | string[] | undefined>> }) {
@@ -21,6 +21,8 @@ export default async function Cobranzas({ searchParams }: { searchParams: Promis
   const debtorsFirst = Boolean(prof && (prof.pains.includes("cobrar") || prof.late !== "pocos"));
   const filter = typeof sp.estado === "string" ? sp.estado : debtorsFirst ? "deben" : "todos";
   const ver = sp.ver === "pagos" ? "pagos" : "alquileres";
+  // Medio con el que se registra el pago de un toque: el que nos dijo en la bienvenida, o transferencia.
+  const method = prof && prof.pays !== "mezcla" ? prof.pays : "transferencia";
   const pendingPayments = store.payments.filter((p) => p.status === "informado" || (p.status !== "anulado" && unallocated(p).cents > 0)).length;
   const all = chargesFor(store, period, hoy);
   const cleared = new Set(store.clearedCharges ?? []);
@@ -50,7 +52,7 @@ export default async function Cobranzas({ searchParams }: { searchParams: Promis
       </nav>
 
       {ver === "alquileres" && debtorsFirst && typeof sp.estado !== "string" && (
-        <p className="focus-note">Como nos contaste que cobrar te cuesta, te mostramos primero a los que deben. En cada uno tenés el recordatorio de WhatsApp listo para copiar.</p>
+        <p className="focus-note">Como nos contaste que cobrar te cuesta, te mostramos primero a los que deben. En cada uno tenés el botón de WhatsApp con el mensaje ya escrito.</p>
       )}
       {ver === "alquileres" && <section className="section">
         <header>
@@ -74,19 +76,41 @@ export default async function Cobranzas({ searchParams }: { searchParams: Promis
                   const draft = reminderDraft(store, ch);
                   const owes = ch.balance.cents > 0;
                   return (
-                    <tr key={ch.key}>
+                    <tr key={ch.key} id={ch.contract.id}>
                       <td><b style={{ fontWeight: 500 }}>{ch.contract.tenantIds.map((t) => personName(store, t)).join(", ")}</b><div className="small muted"><Link href={`/contratos/${ch.contract.id}?periodo=${period}`}>{ch.contract.code}</Link> · {propertyLabel(store, ch.contract.propertyId)}</div></td>
                       <td><ChargeChip c={ch} /><div className="small muted">vence {formatDate(ch.dueDate)}</div></td>
                       <td className="r"><M m={owes ? ch.balance : { cents: 0, currency: ch.contract.currency }} />{ch.informed.cents > 0 && <div className="small muted">{formatMoney(ch.informed)} informado</div>}{ch.provisional && <div className="small missing">provisorio</div>}{ch.lateFee && <div className="small muted" title={ch.lateFee.explanation}>+ {formatMoney(ch.lateFee.amount)} punitorios calculados</div>}</td>
                       <td className="act">
                         <div className="row-actions">
                           {owes && !cleared.has(ch.key) && (
-                            <details>
-                              <summary className="small">Recordatorio</summary>
-                              {draft.warnings.map((w) => <p key={w} className="small missing">{w}</p>)}
-                              <CopyText text={draft.text} />
-                              <p className="small muted">Copiá el texto y mandalo por WhatsApp desde tu teléfono{draft.phone ? ` al ${draft.phone}` : ""}.</p>
-                            </details>
+                            <>
+                              {ch.informed.cents === 0 && (
+                                <ActionForm action={recordPaymentAction} submit="Registrar pago" variant="ghost" className="inline"
+                                  confirm={`¿Registrar que ${personName(store, ch.contract.tenantIds[0])} pagó ${formatMoney(ch.balance)} hoy por ${METHOD_LABEL[method].toLowerCase()}? Si pagó otro importe, usá el botón +.`}>
+                                  <input type="hidden" name="amount" value={formatMoney(ch.balance).replace(/^US\$ |^\$ /, "")} />
+                                  <input type="hidden" name="currency" value={ch.contract.currency} />
+                                  <input type="hidden" name="method" value={method} />
+                                  <input type="hidden" name="date" value={hoy} />
+                                  <input type="hidden" name="verified" value="si" />
+                                  <input type="hidden" name="note" value={`${ch.contract.code} ${formatPeriod(period)}`} />
+                                  <input type="hidden" name="contractId" value={ch.contract.id} />
+                                  <input type="hidden" name="period" value={period} />
+                                </ActionForm>
+                              )}
+                              <a className="wa-btn" href={whatsappLink(draft.text, draft.phone)} target="_blank" rel="noopener noreferrer" title={draft.phone ? `Abrir WhatsApp con el mensaje para ${draft.phone}` : "Abrir WhatsApp con el mensaje (elegís el contacto)"}>
+                                  <svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 2a10 10 0 0 0-8.6 15.1L2 22l5-1.3A10 10 0 1 0 12 2Zm0 18.2a8.2 8.2 0 0 1-4.2-1.2l-.3-.2-3 .8.8-2.9-.2-.3A8.2 8.2 0 1 1 12 20.2Zm4.5-6.1c-.2-.1-1.5-.7-1.7-.8-.2-.1-.4-.1-.6.1l-.8 1c-.1.2-.3.2-.5.1a6.7 6.7 0 0 1-3.3-2.9c-.3-.4.2-.4.6-1.3.1-.2 0-.3 0-.4l-.8-1.8c-.2-.5-.4-.4-.6-.4h-.5a1 1 0 0 0-.7.3 3 3 0 0 0-.9 2.2 5.2 5.2 0 0 0 1.1 2.7 11.8 11.8 0 0 0 4.5 4c1.7.7 2.3.8 3.2.6.5-.1 1.5-.6 1.7-1.2.2-.6.2-1.1.2-1.2-.1-.1-.3-.2-.6-.3Z"/></svg>
+                                  WhatsApp
+                                </a>
+                              <details className="pop mini-pop">
+                                <summary className="link-btn small">Ver mensaje</summary>
+                                <div className="pop-body">
+                                  <CloseDetails />
+                                  {draft.warnings.map((w) => <p key={w} className="small missing">{w}</p>)}
+                                  <CopyText text={draft.text} />
+                                </div>
+                              </details>
+                              <span className="sep" aria-hidden="true" />
+                            </>
                           )}
                           {cleared.has(ch.key) ? (
                             <IconAction action={restoreChargesAction} fields={{ key: ch.key }} label="Volver a mostrar" kind="restore" />

@@ -47,7 +47,8 @@ export async function requireApp(): Promise<Ctx> {
 }
 
 /** Cuentas viejas con datos de ejemplo: la fecha de hoy es fija, para que los vencimientos de prueba tengan sentido. */
-export const today = (s: Store) => (s.org.isDemo ? DEMO_TODAY : new Date().toISOString().slice(0, 10));
+// "Hoy" en hora argentina: con UTC, después de las 21 h la app ya creía que era mañana.
+export const today = (s: Store) => (s.org.isDemo ? DEMO_TODAY : new Date().toLocaleDateString("en-CA", { timeZone: "America/Argentina/Buenos_Aires" }));
 export const defaultPeriod = (s: Store) => (s.org.isDemo ? DEMO_PERIOD : today(s).slice(0, 7));
 
 export function periodFrom(s: Store, sp: Record<string, string | string[] | undefined>) {

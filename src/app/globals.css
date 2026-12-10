@@ -412,3 +412,99 @@ table.mini td:nth-child(2) { white-space: nowrap; }
   .breakdown.three b { font-size: 13px; }
   .breakdown.three > div { padding: 10px; }
 }
+
+/* ===== Auditoría 2026-12: detalles visuales ===== */
+.period span::first-letter { text-transform: uppercase; }
+.kpi > b + b { font-size: 17px; color: var(--muted); }
+.tasks .row-actions { gap: 14px; }
+.tasks .row-actions .icon-btn, .tasks .row-actions form:last-child button { opacity: .7; }
+
+/* Lo que entra esta semana: una columna por día */
+.week { margin-top: 20px; }
+.wk-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(110px, 1fr)); gap: 8px; }
+.wk-cell { display: grid; gap: 2px; padding: 12px 14px; border: 1px solid var(--line); border-radius: var(--r); background: var(--surface); backdrop-filter: blur(10px); color: var(--ink); text-decoration: none; min-width: 0; transition: border-color .15s, background .15s; }
+a.wk-cell:hover { border-color: rgba(91, 140, 255, 0.45); background: var(--surface-2); }
+.wk-cell.empty { opacity: .55; }
+.wk-cell.today { border-color: rgba(91, 140, 255, 0.55); box-shadow: inset 0 2px 0 var(--accent); }
+.wk-cell.late { border-color: rgba(255, 142, 142, 0.4); box-shadow: inset 0 2px 0 var(--bad); }
+.wk-cell.late .wk-day { color: var(--bad); }
+.wk-day { font-size: 12px; font-weight: 600; text-transform: capitalize; color: var(--muted); }
+.wk-cell.today .wk-day { color: var(--accent); }
+.wk-date { font-size: 12px; color: var(--muted); }
+.wk-amt { display: grid; font-size: 14px; font-weight: 600; margin-top: 6px; overflow: hidden; text-overflow: ellipsis; }
+.wk-n { font-size: 11px; color: var(--muted); }
+
+/* Barra de avance de una operación: ancho completo con el texto de cuotas */
+.op-bar { max-width: none; }
+.op-progress { display: flex; align-items: center; gap: 10px; }
+.op-progress .op-bar { flex: 1; margin-top: 0; }
+.op-progress small { font-size: 12px; color: var(--muted); white-space: nowrap; }
+
+/* Cobranzas: acciones directas en cada fila */
+.wa-btn { display: inline-flex; align-items: center; gap: 6px; height: 32px; padding: 0 12px; border-radius: var(--r-sm); font-size: 13px; font-weight: 500; color: #4ADE9B; background: rgba(74, 222, 155, 0.10); border: 1px solid rgba(74, 222, 155, 0.25); text-decoration: none; white-space: nowrap; }
+.wa-btn:hover { background: rgba(74, 222, 155, 0.18); }
+.row-actions .sep { width: 1px; height: 20px; background: var(--line); }
+
+@media (max-width: 900px) {
+  .kpis { display: flex; overflow-x: auto; scroll-snap-type: x mandatory; gap: 8px; margin-inline: -16px; padding-inline: 16px; scrollbar-width: none; }
+  .kpis::-webkit-scrollbar { display: none; }
+  .kpi { flex: 0 0 64%; scroll-snap-align: start; grid-template-columns: 1fr; padding: 12px 14px; }
+  .kpi > b { grid-row: auto; grid-column: auto; font-size: 20px; }
+  .tabbar { grid-template-columns: repeat(5, 1fr); }
+  .wk-grid { display: flex; overflow-x: auto; margin-inline: -16px; padding-inline: 16px; scrollbar-width: none; }
+  .wk-grid::-webkit-scrollbar { display: none; }
+  .wk-cell { flex: 0 0 112px; }
+  .home-order { display: flex; flex-direction: column; }
+}
+@media (max-width: 900px) {
+  .home-tasks { order: -1; margin-bottom: 8px; }
+  .home-tasks .section-title { margin-top: 0; }
+}
+
+/* Resumen para el propietario: hoja clara, pensada para imprimir o guardar como PDF */
+.doc-page { max-width: 860px; margin: 0 auto; padding: 32px 24px 64px; }
+.doc-tools { display: flex; justify-content: space-between; align-items: center; gap: 12px; margin-bottom: 16px; flex-wrap: wrap; }
+.doc-warn { margin: 0 0 16px; padding: 10px 14px; border-radius: var(--r-sm); background: var(--warn-bg); color: var(--warn); font-size: 14px; }
+.doc { background: #fff; color: #10131C; border-radius: 16px; padding: 48px; box-shadow: 0 30px 80px -20px rgba(0, 0, 0, .6); font-size: 14px; }
+.doc .num { color: inherit; }
+.doc-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 16px; padding-bottom: 24px; border-bottom: 2px solid #10131C; }
+.doc-brand { display: flex; align-items: center; gap: 10px; font-size: 18px; letter-spacing: -0.02em; }
+.doc-meta { display: grid; text-align: right; }
+.doc-meta span { font-size: 12px; text-transform: uppercase; letter-spacing: .08em; color: #69708A; }
+.doc-meta b { font-size: 20px; text-transform: capitalize; }
+.doc-to { display: grid; gap: 2px; padding: 24px 0; }
+.doc-to span { font-size: 13px; color: #69708A; }
+.doc-to b { font-size: 22px; letter-spacing: -0.02em; }
+.doc-table { width: 100%; border-collapse: collapse; }
+.doc-table th { text-align: left; font-size: 11px; text-transform: uppercase; letter-spacing: .06em; color: #69708A; font-weight: 600; padding: 10px 8px; border-bottom: 1px solid #E3E6EE; background: none; }
+.doc-table td { padding: 14px 8px; border-bottom: 1px solid #E3E6EE; vertical-align: top; background: none; color: #10131C; }
+.doc-table .r { text-align: right; white-space: nowrap; }
+.doc-sub { font-size: 12px; color: #69708A; margin-top: 2px; }
+.doc-total { margin: 24px 0 0 auto; max-width: 360px; display: grid; gap: 8px; }
+.doc-total > div { display: flex; justify-content: space-between; gap: 16px; }
+.doc-total > div > span:first-child { color: #69708A; }
+.doc-total .net { margin-top: 8px; padding-top: 12px; border-top: 2px solid #10131C; font-size: 20px; font-weight: 700; }
+.doc-total .net > span:first-child { color: #10131C; font-size: 15px; font-weight: 600; align-self: center; }
+.doc-note { margin: 24px 0 0; padding: 10px 14px; background: #EEF8F2; color: #116B40; border-radius: 8px; }
+.doc-foot { display: flex; justify-content: space-between; gap: 16px; margin-top: 40px; padding-top: 16px; border-top: 1px solid #E3E6EE; font-size: 11px; color: #8A90A6; }
+@media (max-width: 640px) {
+  .doc { padding: 24px 18px; border-radius: 12px; }
+  .doc-table th:nth-child(3), .doc-table td:nth-child(3), .doc-table th:nth-child(4), .doc-table td:nth-child(4) { display: none; }
+}
+@media print {
+  body { background: #fff !important; }
+  .no-print, .side, .tabbar, .topbar { display: none !important; }
+  .doc-page { padding: 0; max-width: none; }
+  .doc { box-shadow: none; padding: 0; border-radius: 0; }
+}
+
+/* Importar desde Excel */
+.drop { position: relative; display: grid; gap: 4px; justify-items: center; text-align: center; padding: 28px 16px; border: 1.5px dashed var(--line-strong); border-radius: var(--r); background: var(--surface-2); cursor: pointer; transition: border-color .15s; }
+.drop:hover, .drop:focus-within { border-color: var(--accent); }
+.drop input { position: absolute; inset: 0; opacity: 0; cursor: pointer; }
+td.act .row-actions { align-items: center; flex-wrap: nowrap; justify-content: flex-end; }
+td.act .row-actions .aform.inline { margin: 0; }
+td.act .row-actions .aform.inline .confirm { white-space: normal; max-width: 360px; }
+.mini-pop > summary.link-btn { line-height: 32px; }
+@media (max-width: 900px) { td.act .row-actions { flex-wrap: wrap; justify-content: flex-start; } }
+.mini-pop { margin-left: 4px; }

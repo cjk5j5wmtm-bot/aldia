@@ -30,8 +30,9 @@ export function Nav({ variant = "side" }: { variant?: "side" | "tabbar" }) {
   const q = sp.get("periodo") ? `?periodo=${sp.get("periodo")}` : "";
   return (
     <nav className={variant === "tabbar" ? "tabbar" : "nav"} aria-label="Secciones">
-      {ITEMS.map((i) => {
-        const active = i.href === "/" ? path === "/" : path.startsWith(i.href);
+      {ITEMS.filter((i) => variant !== "tabbar" || i.href !== "/propietarios").map((i) => {
+        // En el celular, Propietarios se abre desde Contratos: la barra queda con 5 lugares.
+        const active = i.href === "/" ? path === "/" : path.startsWith(i.href) || (variant === "tabbar" && i.href === "/contratos" && path.startsWith("/propietarios"));
         return (
           <Link key={i.href} href={`${i.href}${q}`} aria-current={active ? "page" : undefined}>
             <svg width={variant === "tabbar" ? 22 : 18} height={variant === "tabbar" ? 22 : 18} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">{ICONS[i.href]}</svg>

@@ -1,5 +1,5 @@
 import { money, type Currency, type Money } from "./money";
-import { addDays, addMonths, daysBetween, daysInMonth, periodOf, type ISODate } from "./period";
+import { addDays, addMonths, daysBetween, daysInMonth, periodOf, SOON_DAYS, type ISODate } from "./period";
 import { audit, nextId, now } from "./store-ops";
 import type { Id, PaymentMethod, Store } from "./types";
 
@@ -150,8 +150,7 @@ export interface InstallmentView extends Installment {
   days: number;
 }
 
-/** Días hacia adelante en que una cuota cuenta como "vence pronto". */
-export const SOON_DAYS = 15;
+export { SOON_DAYS } from "./period";
 
 /** Estado de cada cuota: lo cobrado se aplica en orden de vencimiento. */
 export function installmentsView(r: Receivable, hoy: ISODate): InstallmentView[] {

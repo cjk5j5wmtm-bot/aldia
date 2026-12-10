@@ -1,24 +1,25 @@
 import Link from "next/link";
 import { formatMoney } from "@/lib/domain/money";
-import { formatDate } from "@/lib/domain/period";
+import { dueText, formatDate } from "@/lib/domain/period";
 import {
   collectionReminder, INSTALLMENT_LABEL, KIND_LABEL, receivablesOf, receivableTotals, summarize, upcoming,
   type InstallmentView, type Receivable, type ReceivableSummary,
 } from "@/lib/domain/receivables";
 import { METHOD_LABEL } from "@/lib/domain/types";
 import { requireApp, today } from "@/lib/server/store";
+import { whatsappLink } from "@/lib/domain/messages";
 import { M } from "@/lib/view";
 import { collectAction, deleteCollectionAction, deleteInstallmentAction, deleteReceivableAction, editInstallmentAction } from "../../actions";
 import { ActionForm, CloseDetails, CopyText, IconAction } from "../../ui";
 import { ReceivableForm } from "../receivable-form";
 
-const CHIP: Record<InstallmentView["status"], string> = { cobrada: "ok", parcial: "warn", vencida: "bad", vence_pronto: "warn", a_vencer: "info" };
 
 function Chip({ x }: { x: InstallmentView }) {
-  const text = x.status === "vencida" ? `Vencida hace ${x.days} día${x.days === 1 ? "" : "s"}`
-    : x.status === "vence_pronto" ? (x.days === 0 ? "Vence hoy" : `Vence en ${x.days} día${x.days === 1 ? "" : "s"}`)
-    : INSTALLMENT_LABEL[x.status];
-  return <span className={`chip ${CHIP[x.status]}`}>{text}</span>;
+  // Mismo texto que los alquileres (Vence hoy, Vence en 3 días, Vencida hace 2 días, A vencer).
+  if (x.status === "cobrada") return <span className="chip ok">{INSTALLMENT_LABEL.cobrada}</span>;
+  const d = dueText(x.status === "vencida" ? -x.days : x.days, true);
+  const text = x.status === "parcial" ? `${INSTALLMENT_LABEL.parcial} · ${d.text.toLowerCase()}` : d.text;
+  return <span className={`chip ${d.tone}`}>{text}</span>;
 }
 
 const which = (r: Receivable, x: InstallmentView) => (r.installments.length > 1 ? `Cuota ${x.n} de ${r.installments.length}` : "Pago único");
@@ -41,7 +42,10 @@ function Operation({ s, hoy, org }: { s: ReceivableSummary; hoy: string; org: st
         <div className="op-main">
           <b>{r.title}</b>
           <span className="small muted">{KIND_LABEL[r.kind]} · {r.debtorName}{r.installments.length > 1 ? ` · ${r.installments.length} cuotas` : " · un pago"}</span>
-          <span className="op-bar" aria-label={`Cobrado ${pct}%`}><i style={{ width: `${pct}%` }} /></span>
+          <span className="op-progress">
+            <span className="op-bar" aria-hidden="true"><i style={{ width: `${pct}%` }} /></span>
+            <small>{r.installments.length > 1 ? `${s.installments.filter((x) => x.status === "cobrada").length} de ${r.installments.length} cuotas cobradas` : s.done ? "Cobrado" : `${pct}% cobrado`}</small>
+          </span>
         </div>
         <div className="op-side">
           {s.done ? <span className="chip ok">Cobrada completa</span> : s.next && <Chip x={s.next} />}
@@ -108,8 +112,11 @@ function Operation({ s, hoy, org }: { s: ReceivableSummary; hoy: string; org: st
               </ActionForm>
             </details>
             {s.next && (
+              <a className="wa-btn" href={whatsappLink(collectionReminder(r, s.next, org, formatMoney, formatDate), r.debtorPhone)} target="_blank" rel="noopener noreferrer">WhatsApp</a>
+            )}
+            {s.next && (
               <details className="inline-more">
-                <summary className="small">Mensaje de recordatorio</summary>
+                <summary className="small">Ver mensaje</summary>
                 <CopyText text={collectionReminder(r, s.next, org, formatMoney, formatDate)} />
               </details>
             )}
@@ -143,7 +150,7 @@ export default async function ACobrar() {
   const all = receivablesOf(store).map((r) => summarize(r, hoy));
   const open = all.filter((s) => !s.done).sort((a, b) => (a.next?.dueDate ?? "").localeCompare(b.next?.dueDate ?? ""));
   const done = all.filter((s) => s.done);
-  const [main, ...others] = receivableTotals(store, hoy).filter((t) => t.balance.cents > 0 || t.collected.cents > 0);
+  const totals = receivableTotals(store, hoy).filter((t) => t.balance.cents > 0 || t.collected.cents > 0);
   const next = upcoming(store, hoy, 45);
 
   return (
@@ -170,16 +177,13 @@ export default async function ACobrar() {
           <div className="body" style={{ justifyItems: "center" }}><ReceivableForm hoy={hoy} /></div>
         </section>
       ) : <>
-        {main && (
+        {totals.length > 0 && (
           <div className="kpis">
-            <div className="kpi"><span>Falta cobrar</span><b><M m={main.balance} /></b><small>{open.length === 1 ? "1 operación abierta" : `${open.length} operaciones abiertas`}</small></div>
-            <div className={`kpi ${main.overdue.cents ? "alert" : ""}`}><span>Vencido</span><b><M m={main.overdue} /></b><small>{main.overdue.cents ? "Cuotas que ya tendrían que haber entrado" : "Nada vencido"}</small></div>
-            <div className="kpi"><span>Próximos 30 días</span><b><M m={main.next30} /></b><small>Lo que vence en el próximo mes</small></div>
+            <div className="kpi"><span>Falta cobrar</span>{totals.map((t) => <b key={t.currency}><M m={t.balance} /></b>)}<small>{open.length === 1 ? "1 operación abierta" : `${open.length} operaciones abiertas`}</small></div>
+            <div className={`kpi ${totals.some((t) => t.overdue.cents) ? "alert" : ""}`}><span>Vencido</span>{totals.map((t) => <b key={t.currency}><M m={t.overdue} /></b>)}<small>{totals.some((t) => t.overdue.cents) ? "Cuotas que ya tendrían que haber entrado" : "Nada vencido"}</small></div>
+            <div className="kpi"><span>Próximos 30 días</span>{totals.map((t) => <b key={t.currency}><M m={t.next30} /></b>)}<small>Lo que vence en el próximo mes</small></div>
           </div>
         )}
-        {others.map((t) => (
-          <p key={t.currency} className="small muted" style={{ marginTop: 8 }}>En {t.currency === "ARS" ? "pesos" : "dólares"}: falta cobrar {formatMoney(t.balance)}, vencido {formatMoney(t.overdue)}, próximos 30 días {formatMoney(t.next30)}.</p>
-        ))}
 
         <div className="section-title"><h2>Próximos vencimientos</h2>{next.length > 0 && <span className="small muted">{next.length}</span>}</div>
         <section className="section">

@@ -58,3 +58,22 @@ export function addDays(d: ISODate, n: number): ISODate {
   const t = new Date(toUTC(d) + n * 86400000);
   return t.toISOString().slice(0, 10);
 }
+
+/** Días en que algo cuenta como "vence pronto" (alquileres y cuotas usan el mismo criterio). */
+export const SOON_DAYS = 15;
+
+export type DueTone = "bad" | "warn" | "info";
+
+/**
+ * Texto único de vencimiento para toda la app. `daysUntil` = días desde hoy hasta el vencimiento
+ * (negativo si ya venció). `fem` para "cuota vencida" en vez de "alquiler vencido".
+ */
+export function dueText(daysUntil: number, fem = false): { text: string; tone: DueTone } {
+  const d = Math.abs(daysUntil);
+  const dias = `${d} día${d === 1 ? "" : "s"}`;
+  if (daysUntil < 0) return { text: `Vencid${fem ? "a" : "o"} hace ${dias}`, tone: "bad" };
+  if (daysUntil === 0) return { text: "Vence hoy", tone: "warn" };
+  if (daysUntil === 1) return { text: "Vence mañana", tone: "warn" };
+  if (daysUntil <= SOON_DAYS) return { text: `Vence en ${dias}`, tone: "warn" };
+  return { text: "A vencer", tone: "info" };
+}
