@@ -1,6 +1,6 @@
 "use client";
 
-import { useActionState, useState, type ReactNode } from "react";
+import { useActionState, useEffect, useState, type ReactNode } from "react";
 import type { ActionResult } from "./actions";
 
 type Action = (prev: ActionResult | null, f: FormData) => Promise<ActionResult>;
@@ -100,4 +100,18 @@ export function ConfirmButton({ className, children, message }: { className?: st
 /** Abre el diálogo de impresión del navegador (desde ahí se guarda como PDF). */
 export function PrintButton({ label = "Imprimir o guardar PDF" }: { label?: string }) {
   return <button type="button" className="btn" onClick={() => window.print()}>{label}</button>;
+}
+
+/** Si la dirección trae #id de un desplegable (details), lo abre y lo muestra. Sirve para los links de "Resolver". */
+export function OpenFromHash() {
+  useEffect(() => {
+    const open = () => {
+      const el = location.hash ? document.getElementById(decodeURIComponent(location.hash.slice(1))) : null;
+      if (el instanceof HTMLDetailsElement) { el.open = true; el.scrollIntoView({ block: "start" }); }
+    };
+    open();
+    window.addEventListener("hashchange", open);
+    return () => window.removeEventListener("hashchange", open);
+  }, []);
+  return null;
 }
