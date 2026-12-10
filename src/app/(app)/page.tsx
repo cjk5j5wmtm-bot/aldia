@@ -119,7 +119,14 @@ export default async function Home({ searchParams }: { searchParams: Promise<Rec
           <div className="kpi">
             <span>Cobrado</span>
             {totals.map((t) => <b key={t.currency}><M m={t.received} /></b>)}
-            <small>Pagos verificados de {formatPeriod(period)}</small>
+            {(() => {
+              const t = totals[0];
+              const pct = t.expected.cents > 0 ? Math.min(100, Math.round((t.received.cents / t.expected.cents) * 100)) : 0;
+              return <>
+                <span className="kpi-bar" aria-hidden="true"><i style={{ width: `${pct}%` }} /></span>
+                <small>{pct}% de lo esperado en {t.currency === "ARS" ? "pesos" : "dólares"} · pagos verificados</small>
+              </>;
+            })()}
           </div>
           <div className="kpi">
             <span>Falta cobrar</span>

@@ -69,7 +69,7 @@ export default async function Cobranzas({ searchParams }: { searchParams: Promis
         </header>
         <div className="body flush tbl">
           {charges.length === 0 ? <p className="empty">{filter === "pagados" && hidden.length ? "Los pagados de este mes ya los sacaste de la lista. Están en \"Quitados\"." : store.contracts.length === 0 ? <>Todavía no hay contratos. <Link href="/contratos/nuevo">Cargá el primero</Link> y sus alquileres aparecen acá.</> : "No hay alquileres en este filtro."}</p> : (
-            <table className="cards">
+            <table className="cards cobros">
               <thead><tr><th>Inquilino</th><th>Estado</th><th className="r">Debe</th><th className="act"><span className="sr">Acciones</span></th></tr></thead>
               <tbody>
                 {charges.map((ch) => {
@@ -101,22 +101,28 @@ export default async function Cobranzas({ searchParams }: { searchParams: Promis
                                   <svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 2a10 10 0 0 0-8.6 15.1L2 22l5-1.3A10 10 0 1 0 12 2Zm0 18.2a8.2 8.2 0 0 1-4.2-1.2l-.3-.2-3 .8.8-2.9-.2-.3A8.2 8.2 0 1 1 12 20.2Zm4.5-6.1c-.2-.1-1.5-.7-1.7-.8-.2-.1-.4-.1-.6.1l-.8 1c-.1.2-.3.2-.5.1a6.7 6.7 0 0 1-3.3-2.9c-.3-.4.2-.4.6-1.3.1-.2 0-.3 0-.4l-.8-1.8c-.2-.5-.4-.4-.6-.4h-.5a1 1 0 0 0-.7.3 3 3 0 0 0-.9 2.2 5.2 5.2 0 0 0 1.1 2.7 11.8 11.8 0 0 0 4.5 4c1.7.7 2.3.8 3.2.6.5-.1 1.5-.6 1.7-1.2.2-.6.2-1.1.2-1.2-.1-.1-.3-.2-.6-.3Z"/></svg>
                                   WhatsApp
                                 </a>
-                              <details className="pop mini-pop">
-                                <summary className="link-btn small">Ver mensaje</summary>
+                              <details className="pop more-menu">
+                                <summary className="icon-btn" aria-label="Más acciones" title="Más acciones">
+                                  <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><circle cx="5" cy="12" r="1.8" /><circle cx="12" cy="12" r="1.8" /><circle cx="19" cy="12" r="1.8" /></svg>
+                                </summary>
                                 <div className="pop-body">
                                   <CloseDetails />
+                                  <b>Mensaje de recordatorio</b>
                                   {draft.warnings.map((w) => <p key={w} className="small missing">{w}</p>)}
                                   <CopyText text={draft.text} />
+                                  <div className="menu-row">
+                                    <span className="small muted">Sacarlo de la lista (sigue debiendo)</span>
+                                    <IconAction action={clearChargesAction} fields={{ key: ch.key, period }} label="Borrar de la lista"
+                                      confirm={`¿Borrar a ${personName(store, ch.contract.tenantIds[0])} de la lista? Todavía debe ${formatMoney(ch.balance)}: va a seguir contando en "Falta cobrar" hasta que registres el pago.`} />
+                                  </div>
                                 </div>
                               </details>
-                              <span className="sep" aria-hidden="true" />
                             </>
                           )}
                           {cleared.has(ch.key) ? (
                             <IconAction action={restoreChargesAction} fields={{ key: ch.key }} label="Volver a mostrar" kind="restore" />
-                          ) : (
-                            <IconAction action={clearChargesAction} fields={{ key: ch.key, period }} label="Borrar de la lista"
-                              confirm={owes ? `¿Borrar a ${personName(store, ch.contract.tenantIds[0])} de la lista? Todavía debe ${formatMoney(ch.balance)}: va a seguir contando en "Falta cobrar" hasta que registres el pago.` : undefined} />
+                          ) : !owes && (
+                            <IconAction action={clearChargesAction} fields={{ key: ch.key, period }} label="Sacar de la lista" />
                           )}
                         </div>
                       </td>

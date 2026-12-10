@@ -6,7 +6,7 @@ import { periodFrom, requireApp, today } from "@/lib/server/store";
 import { M, PeriodPicker, personName } from "@/lib/view";
 import { isHidden, ownerKey, settlementKey } from "@/lib/domain/hidden";
 import { approveSettlementAction, hideItemAction, informSettlementAction, showItemAction, transferAction } from "../../actions";
-import { ActionForm, CopyText, IconAction } from "../../ui";
+import { ActionForm, CopyText, IconAction, OpenFromHash } from "../../ui";
 import { QuickAdd } from "../quick-add";
 
 export default async function Propietarios({ searchParams }: { searchParams: Promise<Record<string, string | string[] | undefined>> }) {
@@ -28,7 +28,7 @@ export default async function Propietarios({ searchParams }: { searchParams: Pro
   return (
     <>
       <div className="head">
-        <div><h1>Propietarios</h1><p>Cuánto le toca a cada dueño en {formatPeriod(period)}.</p></div>
+        <div><h1>Propietarios</h1><p>Cuánto le toca a cada dueño en {formatPeriod(period)}. Tocá un propietario para ver el detalle.</p></div>
         <div className="head-actions"><PeriodPicker period={period} base="/propietarios" /><QuickAdd store={store} period={period} hoy={hoy} /></div>
       </div>
       <nav className="tabs" aria-label="Ver">
@@ -37,22 +37,28 @@ export default async function Propietarios({ searchParams }: { searchParams: Pro
       </nav>
       {all.length === 0 && <p className="muted">No hay propietarios con contratos activos en este período.</p>}
       {all.length > 0 && list.length === 0 && <p className="muted">Sacaste a todos los propietarios de la lista de este mes. Están abajo, en "Quitados".</p>}
+      <OpenFromHash />
       {list.map(({ ownerId, currency }) => {
         const rec = findSettlement(store, ownerId, period, currency);
         const s = rec ? rec.snapshot : computeSettlement(store, ownerId, period, currency, hoy);
         const draft = ownerSummaryDraft(store, s, !!rec);
+        // Abierto solo lo que pide acción: la liquidación lista para aprobar.
+        const ready = !rec && s.blockers.length === 0 && s.collected.cents > 0;
         return (
-          <section className="section" id={ownerId} key={`${ownerId}:${currency}`}>
-            <header>
-              <h2>{personName(store, ownerId)} · {currency}</h2>
-              <div className="row-actions">
-                <span className={`chip ${rec ? "ok" : s.blockers.length ? "warn" : "info"}`}>{settlementLabel(rec)}{!rec && s.blockers.length ? ", con pendientes" : ""}</span>
-                <IconAction action={hideItemAction} fields={{ key: ownerKey(period, ownerId, currency) }} label="Quitar de la lista"
-                  confirm={rec?.status === "pago_registrado"
-                    ? `¿Quitar a ${personName(store, ownerId)} de la lista de ${formatPeriod(period)}? La liquidación queda guardada.`
-                    : `¿Quitar a ${personName(store, ownerId)} de la lista de ${formatPeriod(period)}? No se borra nada: el cierre del mes lo sigue contando hasta que registres la transferencia.`} />
-              </div>
-            </header>
+          <details className="section owner" id={ownerId} key={`${ownerId}:${currency}`} open={ready || list.length === 1}>
+            <summary className="owner-row">
+              <span className="owner-name"><b>{personName(store, ownerId)}</b><span className="small muted">{currency === "ARS" ? "Pesos" : "Dólares"} · {s.lines.length} {s.lines.length === 1 ? "propiedad" : "propiedades"}</span></span>
+              <span className="owner-fig"><span>Cobrado</span><M m={s.collected} /></span>
+              <span className="owner-fig"><span>Neto</span><b><M m={s.net} /></b></span>
+              <span className={`chip ${rec ? "ok" : ready ? "info" : s.blockers.length ? "warn" : ""}`}>{rec ? settlementLabel(rec) : ready ? "Lista para aprobar" : s.blockers.length ? "Con pendientes" : s.collected.cents === 0 ? "Sin cobros" : "Borrador"}</span>
+              <span className="owner-chev" aria-hidden="true" />
+            </summary>
+            <div className="body owner-tools">
+              <IconAction action={hideItemAction} fields={{ key: ownerKey(period, ownerId, currency) }} label="Quitar de la lista"
+                confirm={rec?.status === "pago_registrado"
+                  ? `¿Quitar a ${personName(store, ownerId)} de la lista de ${formatPeriod(period)}? La liquidación queda guardada.`
+                  : `¿Quitar a ${personName(store, ownerId)} de la lista de ${formatPeriod(period)}? No se borra nada: el cierre del mes lo sigue contando hasta que registres la transferencia.`} />
+            </div>
             <div className="body">
               <div className="breakdown">
                 <div><span>Cobrado</span><b><M m={s.collected} /></b></div>
@@ -122,7 +128,7 @@ export default async function Propietarios({ searchParams }: { searchParams: Pro
               {rec?.externalTransfer && <p style={{ margin: 0 }}>Transferencia registrada: {formatDate(rec.externalTransfer.date)}, operación {rec.externalTransfer.reference}.</p>}
 
             </div>
-          </section>
+          </details>
         );
       })}
       {hidden.length > 0 && (

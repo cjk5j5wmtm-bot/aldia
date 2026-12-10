@@ -508,3 +508,50 @@ td.act .row-actions .aform.inline .confirm { white-space: normal; max-width: 360
 .mini-pop > summary.link-btn { line-height: 32px; }
 @media (max-width: 900px) { td.act .row-actions { flex-wrap: wrap; justify-content: flex-start; } }
 .mini-pop { margin-left: 4px; }
+
+/* Propietarios: lista compacta, cada uno se abre al tocarlo */
+details.owner { padding: 0; margin-bottom: 8px; }
+details.owner > summary.owner-row { list-style: none; width: auto; display: grid; grid-template-columns: minmax(0, 1.6fr) 1fr 1fr 150px 16px; gap: 16px; align-items: center; padding: 16px 20px; color: var(--ink); font-size: 14px; }
+details.owner > summary.owner-row::-webkit-details-marker { display: none; }
+details.owner > summary.owner-row:hover { background: var(--surface-2); }
+details.owner[open] > summary.owner-row { border-bottom: 1px solid var(--line); background: linear-gradient(90deg, rgba(59, 91, 255, 0.10), rgba(59, 91, 255, 0.02)); }
+.owner-name { display: grid; gap: 2px; min-width: 0; }
+.owner-name b { font-weight: 500; font-size: 15px; }
+.owner-fig { display: grid; gap: 2px; text-align: right; }
+.owner-fig > span:first-child { font-size: 12px; color: var(--muted); }
+details.owner .chip { justify-self: end; }
+.owner-chev { width: 8px; height: 8px; border-right: 1.5px solid var(--muted); border-bottom: 1.5px solid var(--muted); transform: rotate(45deg); justify-self: center; transition: transform .2s; margin-top: -4px; }
+details.owner[open] .owner-chev { transform: rotate(-135deg); margin-top: 4px; }
+.owner-tools { display: flex; justify-content: flex-end; padding-bottom: 0 !important; }
+@media (max-width: 900px) {
+  details.owner > summary.owner-row { grid-template-columns: 1fr auto; gap: 6px 12px; padding: 14px 16px; }
+  .owner-name { grid-column: 1; }
+  details.owner .chip { grid-column: 2; grid-row: 1; }
+  .owner-fig { text-align: left; grid-template-columns: auto auto; justify-content: start; gap: 6px; }
+  .owner-chev { display: none; }
+}
+
+/* Cobranzas: menú ⋯ y tarjeta por inquilino en el celular */
+.more-menu > summary.icon-btn:hover, .more-menu[open] > summary.icon-btn { background: var(--surface-2); color: var(--ink); }
+.more-menu[open] > .pop-body { background: var(--surface-solid); text-align: left; white-space: normal; }
+.menu-row { display: flex; justify-content: space-between; align-items: center; gap: 12px; border-top: 1px solid var(--line); padding-top: 10px; }
+@media (max-width: 900px) {
+  .cobros tr { grid-template-columns: minmax(0, 1fr) auto; grid-template-areas: "who amt" "st st" "act act"; gap: 6px 12px; padding: 16px; }
+  .cobros td:nth-child(1) { grid-area: who; }
+  .cobros td:nth-child(2) { grid-area: st; display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+  .cobros td:nth-child(2) .small { margin: 0; }
+  .cobros td:nth-child(3) { grid-area: amt; font-weight: 600; font-size: 15px; }
+  .cobros td.act { grid-area: act; padding-top: 6px; }
+  .cobros td.act .row-actions { display: grid; grid-template-columns: 1fr 1fr auto; gap: 8px; }
+  .cobros td.act .aform.inline, .cobros td.act .aform.inline .btn { width: 100%; }
+  .cobros td.act .wa-btn { height: 40px; justify-content: center; }
+  .cobros td.act .aform.inline .btn { height: 40px; }
+  .cobros td.act .aform.inline:has(.confirm) { grid-column: 1 / -1; }
+  .cobros td.act .row-actions > .icon-form:only-child, .cobros td.act .row-actions > form:only-child { grid-column: 3; }
+}
+
+/* Inicio: avance de lo cobrado contra lo esperado */
+.kpi-bar { display: block; height: 4px; border-radius: 4px; background: var(--surface-2); overflow: hidden; margin-top: 6px; }
+.kpi-bar i { display: block; height: 100%; border-radius: 4px; background: var(--ok); }
+/* El menú ⋯ no tiene que quedar recortado por la tabla */
+.tbl:has(.more-menu[open]) { overflow: visible; }
