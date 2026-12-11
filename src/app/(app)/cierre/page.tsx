@@ -12,6 +12,7 @@ import { hideItemAction, showItemAction, addExpenseAction, approveAdjustmentActi
 import { ActionForm, IconAction } from "../../ui";
 import { expenseKey, isHidden, taskKey } from "@/lib/domain/hidden";
 import { QuickAdd } from "../quick-add";
+import { ExcelMenu } from "../excel-menu";
 
 export default async function Cierre({ searchParams }: { searchParams: Promise<Record<string, string | string[] | undefined>> }) {
   const sp = await searchParams;
@@ -34,7 +35,7 @@ export default async function Cierre({ searchParams }: { searchParams: Promise<R
     <>
       <div className="head">
         <div><h1>Cierre del mes</h1><p>{st.closed ? `${formatPeriod(period)} está cerrado.` : `${st.steps.filter((s) => s.complete).length} de ${st.steps.length} etapas completas. Cada etapa se completa sola cuando sus pendientes están resueltos.`}</p></div>
-        <div className="head-actions"><PeriodPicker period={period} base={`/cierre?paso=${paso}`} /><QuickAdd store={store} period={period} hoy={hoy} /></div>
+        <div className="head-actions"><PeriodPicker period={period} base={`/cierre?paso=${paso}`} /><ExcelMenu section="gastos" period={period} /><QuickAdd store={store} period={period} hoy={hoy} /></div>
       </div>
       <Stages steps={st.steps} period={period} current={paso} />
       {(() => {

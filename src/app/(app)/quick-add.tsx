@@ -62,6 +62,7 @@ export function QuickAdd({ store, period, hoy }: { store: Store; period: Period;
           <p className="small muted">Una venta u operación cerrada que se cobra más adelante, en un pago o en cuotas.</p>
           <ReceivableForm hoy={hoy} />
         </details>
+        <a className="small" href="/importar" style={{ borderTop: "1px solid var(--line)", paddingTop: 12 }}>¿Tenés muchos? Importalos desde una planilla de Excel →</a>
       </div>
     </details>
   );

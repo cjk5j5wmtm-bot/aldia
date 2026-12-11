@@ -12,6 +12,7 @@ import { M } from "@/lib/view";
 import { collectAction, deleteCollectionAction, deleteInstallmentAction, deleteReceivableAction, editInstallmentAction } from "../../actions";
 import { ActionForm, CloseDetails, CopyText, IconAction } from "../../ui";
 import { ReceivableForm } from "../receivable-form";
+import { ExcelMenu } from "../excel-menu";
 
 
 function Chip({ x }: { x: InstallmentView }) {
@@ -161,6 +162,7 @@ export default async function ACobrar() {
           <p>Ventas y operaciones ya cerradas que se cobran más adelante, en un pago o en cuotas.</p>
         </div>
         <div className="head-actions">
+          <ExcelMenu section="a-cobrar" period={hoy.slice(0, 7)} />
           <details className="pop">
             <summary className="btn">Nueva operación</summary>
             <div className="pop-body"><CloseDetails /><b>Nueva operación a cobrar</b><p className="small muted" style={{ margin: 0 }}>Aldia lleva la cuenta: no cobra ni mueve dinero.</p><ReceivableForm hoy={hoy} /></div>
@@ -173,6 +175,7 @@ export default async function ACobrar() {
           <div className="empty-state">
             <b>No tenés operaciones a cobrar.</b>
             <span className="muted small">Cargá una venta que se cobra en cuotas o un saldo que entra más adelante, y Aldia te avisa qué vence y cuánto falta.</span>
+            <span className="small">¿Ya las tenés en una planilla? <Link href="/importar?que=a-cobrar">Importala desde Excel</Link>.</span>
           </div>
           <div className="body" style={{ justifyItems: "center" }}><ReceivableForm hoy={hoy} /></div>
         </section>

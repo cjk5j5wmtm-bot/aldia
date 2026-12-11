@@ -17,6 +17,7 @@ import { clearCharges, restoreCharges } from "@/lib/domain/cleared";
 import { hideItem, showItem } from "@/lib/domain/hidden";
 import { addReceivable, deleteCollection, deleteInstallment, deleteReceivable, editInstallment, recordCollection, type ReceivableKind } from "@/lib/domain/receivables";
 import { formatMoney } from "@/lib/domain/money";
+import type { SheetKind } from "@/lib/domain/sheets";
 
 export interface ActionResult {
   ok: boolean;
@@ -294,21 +295,42 @@ export async function editInstallmentAction(_: ActionResult | null, f: FormData)
   });
 }
 
-/** Importa contratos desde una planilla. Importa las filas sin errores y devuelve cuáles no se pudieron. */
-export async function importContractsAction(_: ActionResult | null, f: FormData): Promise<ActionResult> {
-  const { parseContractsTable } = await import("@/lib/domain/import");
-  const parsed = parseContractsTable(str(f, "text"));
-  if (parsed.missingColumns.length) return { ok: false, message: `Faltan columnas: ${parsed.missingColumns.join(", ")}.` };
-  let ok = 0;
-  const failed: string[] = [];
-  const res = await run((s, ACTOR) => {
-    for (const r of parsed.rows) {
-      if (!r.input) { failed.push(`fila ${r.line}`); continue; }
-      try { addContract(s, r.input, ACTOR); ok++; } catch (e) { failed.push(`fila ${r.line} (${e instanceof Error ? e.message : "error"})`); }
-    }
-    if (!ok) throw new Error("No se importó ningún contrato. Revisá los errores de la vista previa.");
-    return `Importé ${ok} contrato${ok === 1 ? "" : "s"}.${failed.length ? ` No se importaron: ${failed.join(", ")}.` : ""}`;
+/**
+ * Importa una planilla de cualquier sección. Se vuelve a leer acá con las mismas reglas de la vista previa
+ * (y con los datos actuales de la cuenta), así lo que se guarda es exactamente lo que se mostró.
+ */
+export async function importSheetAction(_: ActionResult | null, f: FormData): Promise<ActionResult> {
+  const { applySheet, parseSheet, sheetContext, SHEET_KINDS, kindLabel } = await import("@/lib/domain/sheets");
+  const kind = str(f, "kind") as SheetKind;
+  if (!SHEET_KINDS.includes(kind)) return { ok: false, message: "Elegí qué tipo de planilla es." };
+  let table: string[][];
+  let mapping: Record<string, number>;
+  let contractFor: Record<number, string>;
+  try {
+    table = JSON.parse(str(f, "table"));
+    mapping = JSON.parse(str(f, "mapping") || "{}");
+    contractFor = JSON.parse(str(f, "contractFor") || "{}");
+    if (!Array.isArray(table) || !table.every((r) => Array.isArray(r) && r.every((c) => typeof c === "string"))) throw new Error();
+  } catch {
+    return { ok: false, message: "No pude leer la planilla. Volvé a subirla." };
+  }
+  if (table.length > 5001) return { ok: false, message: "La planilla tiene más de 5.000 filas. Dividila en partes." };
+  const headerRow = str(f, "headerRow") ? Number(str(f, "headerRow")) : undefined;
+  let summary = "";
+  const res = await run((s, ACTOR, hoy) => {
+    const parsed = parseSheet(kind, table, sheetContext(s, hoy), { mapping, headerRow, contractFor });
+    if (parsed.missing.length) throw new Error(`Faltan columnas: ${parsed.missing.join(", ")}.`);
+    const r = applySheet(s, parsed, ACTOR, hoy);
+    if (!r.added) throw new Error(r.duplicates ? `No había nada nuevo: ${r.duplicates === 1 ? "esa fila ya estaba cargada" : `las ${r.duplicates} filas ya estaban cargadas`}.` : "No se importó nada. Revisá los errores de la vista previa.");
+    summary = [
+      `Importé ${r.added} ${r.added === 1 ? kindSingularText(kind) : kindLabel(kind)}.`,
+      r.duplicates ? `${r.duplicates} ya ${r.duplicates === 1 ? "estaba cargada" : "estaban cargadas"} y no ${r.duplicates === 1 ? "la" : "las"} dupliqué.` : "",
+      r.failed.length ? `No se importaron: ${r.failed.join(", ")}.` : "",
+      ...r.notes,
+    ].filter(Boolean).join(" ");
+    return summary;
   });
-  if (res.ok && !failed.length) redirect("/contratos");
   return res;
 }
+
+const kindSingularText = (k: SheetKind) => ({ contratos: "contrato", propietarios: "propietario", pagos: "pago", gastos: "gasto", "a-cobrar": "operación a cobrar" })[k];
