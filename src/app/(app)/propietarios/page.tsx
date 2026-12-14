@@ -8,6 +8,7 @@ import { isHidden, ownerKey, settlementKey } from "@/lib/domain/hidden";
 import { approveSettlementAction, hideItemAction, informSettlementAction, showItemAction, transferAction } from "../../actions";
 import { ActionForm, CopyText, IconAction, OpenFromHash } from "../../ui";
 import { QuickAdd } from "../quick-add";
+import { ExcelMenu } from "../excel-menu";
 
 export default async function Propietarios({ searchParams }: { searchParams: Promise<Record<string, string | string[] | undefined>> }) {
   const sp = await searchParams;
@@ -29,7 +30,7 @@ export default async function Propietarios({ searchParams }: { searchParams: Pro
     <>
       <div className="head">
         <div><h1>Propietarios</h1><p>Cuánto le toca a cada dueño en {formatPeriod(period)}. Tocá un propietario para ver el detalle.</p></div>
-        <div className="head-actions"><PeriodPicker period={period} base="/propietarios" /><QuickAdd store={store} period={period} hoy={hoy} /></div>
+        <div className="head-actions"><PeriodPicker period={period} base="/propietarios" /><ExcelMenu section="propietarios" period={period} /><QuickAdd store={store} period={period} hoy={hoy} /></div>
       </div>
       <nav className="tabs" aria-label="Ver">
         <Link href={`/contratos?periodo=${period}`}>Contratos</Link>

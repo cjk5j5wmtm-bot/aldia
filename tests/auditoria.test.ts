@@ -7,7 +7,8 @@ import { recordPayment, allocate } from "@/lib/domain/payments";
 import { money } from "@/lib/domain/money";
 import { addReceivable } from "@/lib/domain/receivables";
 import { weekAhead } from "@/lib/domain/week";
-import { parseContractsTable, parseDate, parseMoney } from "@/lib/domain/import";
+import { parseDate, parseMoney } from "@/lib/domain/import";
+import { parseContractsTable } from "@/lib/domain/sheets";
 import { whatsappLink } from "@/lib/domain/messages";
 
 const U = "Tester";

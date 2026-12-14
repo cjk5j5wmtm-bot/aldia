@@ -555,3 +555,25 @@ details.owner[open] .owner-chev { transform: rotate(-135deg); margin-top: 4px; }
 .kpi-bar i { display: block; height: 100%; border-radius: 4px; background: var(--ok); }
 /* El menú ⋯ no tiene que quedar recortado por la tabla */
 .tbl:has(.more-menu[open]) { overflow: visible; }
+
+/* Importar y exportar planillas */
+.kind-pick { display: flex; flex-wrap: wrap; gap: 6px; }
+.kind-pick button { font: inherit; font-size: 14px; font-weight: 500; height: 34px; padding: 0 14px; border-radius: 99px; border: 1px solid var(--line-strong); background: transparent; color: var(--muted); cursor: pointer; transition: border-color .12s, color .12s, background .12s; }
+.kind-pick button:hover { color: var(--ink); border-color: var(--accent); }
+.kind-pick button.on { background: var(--accent-soft); border-color: var(--accent); color: var(--ink); }
+.map-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 12px 16px; }
+.map-grid select.unset { color: var(--muted); }
+.linklike { font: inherit; background: none; border: 0; padding: 0; color: var(--accent); text-decoration: underline; cursor: pointer; }
+tr.row-off td { opacity: .75; }
+select.pick { margin-top: 6px; font: inherit; font-size: 13px; height: 32px; max-width: 280px; border: 1px solid var(--warn); border-radius: var(--r-sm); background: var(--surface-solid, var(--surface)); color: var(--ink); padding: 0 8px; }
+.excel-menu .pop-body { width: min(300px, calc(100vw - 32px)) !important; gap: 4px !important; padding: 8px !important; }
+.excel-menu .menu-item { height: auto; min-height: 40px; padding: 8px 10px; flex-direction: column; align-items: flex-start; gap: 2px; }
+.excel-menu .menu-item span { font-size: 12px; color: var(--muted); }
+.excel-menu .pop-close + .menu-item { padding-right: 44px; }
+@media (max-width: 900px) {
+  .imp tr { grid-template-columns: 1fr; gap: 2px; }
+  .imp td.line::before { content: "Fila "; }
+  .imp td[data-label]::before { content: attr(data-label) ": "; color: var(--muted); font-size: 13px; }
+  .imp td.state { margin-top: 6px; }
+  .imp select.pick { max-width: 100%; width: 100%; }
+}

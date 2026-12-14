@@ -11,6 +11,7 @@ import { isHidden, paymentKey } from "@/lib/domain/hidden";
 import { allocateAction, recordPaymentAction, clearChargesAction, hideItemAction, confirmPaymentAction, restoreChargesAction, reverseAllocationAction } from "../../actions";
 import { ActionForm, CloseDetails, CopyText, IconAction } from "../../ui";
 import { QuickAdd } from "../quick-add";
+import { ExcelMenu } from "../excel-menu";
 
 export default async function Cobranzas({ searchParams }: { searchParams: Promise<Record<string, string | string[] | undefined>> }) {
   const sp = await searchParams;
@@ -44,7 +45,7 @@ export default async function Cobranzas({ searchParams }: { searchParams: Promis
     <>
       <div className="head">
         <div><h1>Cobranzas</h1><p>{formatPeriod(period)}: {all.length - open.length} de {all.length} alquileres pagados.</p></div>
-        <div className="head-actions"><PeriodPicker period={period} base={`/cobranzas?ver=${ver}`} /><QuickAdd store={store} period={period} hoy={hoy} /></div>
+        <div className="head-actions"><PeriodPicker period={period} base={`/cobranzas?ver=${ver}`} /><ExcelMenu section="cobranzas" period={period} /><QuickAdd store={store} period={period} hoy={hoy} /></div>
       </div>
       <nav className="tabs" aria-label="Ver">
         <Link href={`/cobranzas?periodo=${period}`} aria-current={ver === "alquileres" ? "page" : undefined}>Alquileres</Link>

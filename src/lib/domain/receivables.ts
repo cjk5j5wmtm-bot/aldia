@@ -122,6 +122,38 @@ export function addReceivable(store: Store, i: NewReceivableInput, actor: string
   return r;
 }
 
+/**
+ * Carga una operación con cuotas ya definidas (fechas e importes propios), por ejemplo desde una planilla
+ * donde cada fila es una cuota. Las cuotas se numeran por fecha de vencimiento.
+ */
+export function addReceivablePlan(store: Store, i: { kind: ReceivableKind; title: string; debtorName: string; debtorPhone?: string; currency: Currency; notes?: string; installments: { dueDate: ISODate; cents: number }[] }, actor: string): Receivable {
+  if (!i.title.trim()) throw new Error("Escribí qué se vendió o de qué es la plata.");
+  if (!i.debtorName.trim()) throw new Error("Escribí quién tiene que pagar.");
+  if (i.installments.length < 1 || i.installments.length > 120) throw new Error("La cantidad de pagos tiene que estar entre 1 y 120.");
+  for (const x of i.installments) {
+    if (!DATE.test(x.dueDate)) throw new Error("Cada cuota necesita una fecha de vencimiento.");
+    if (!Number.isSafeInteger(x.cents) || x.cents <= 0) throw new Error("Cada cuota tiene que tener un importe mayor a cero.");
+  }
+  const sorted = [...i.installments].sort((a, b) => a.dueDate.localeCompare(b.dueDate));
+  const r: Receivable = {
+    id: nextId(store, "cob"),
+    orgId: store.org.id,
+    kind: i.kind,
+    title: i.title.trim(),
+    debtorName: i.debtorName.trim(),
+    debtorPhone: i.debtorPhone?.trim() || undefined,
+    currency: i.currency,
+    installments: sorted.map((x, k) => ({ id: nextId(store, "cuo"), n: k + 1, dueDate: x.dueDate, amount: money(x.cents, i.currency) })),
+    collections: [],
+    notes: i.notes?.trim() || undefined,
+    createdBy: actor,
+    createdAt: now(),
+  };
+  receivablesOf(store).push(r);
+  audit(store, actor, "cargó una operación a cobrar", "a_cobrar", r.id, `${r.title} · ${r.installments.length} pago(s)`);
+  return r;
+}
+
 export function getReceivable(store: Store, id: string): Receivable {
   const r = receivablesOf(store).find((x) => x.id === id);
   if (!r) throw new Error("No encontramos esa operación.");

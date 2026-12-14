@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { QuickAdd } from "../quick-add";
+import { ExcelMenu } from "../excel-menu";
 import { adjustmentPeriods } from "@/lib/domain/adjustments";
 import { rentInForce } from "@/lib/domain/adjustments";
 import { addMonths, formatDate, formatPeriod } from "@/lib/domain/period";
@@ -34,13 +35,13 @@ export default async function Contratos({ searchParams }: { searchParams: Promis
     <>
       <div className="head">
         <div><h1>Contratos</h1><p>{rows.length === 1 ? "1 contrato" : `${rows.length} contratos`}{q ? ` que coinciden con “${q}”` : ""}.</p></div>
-        <div className="head-actions"><Link className="btn ghost" href="/contratos/importar">Importar desde Excel</Link><Link className="btn" href="/contratos/nuevo">Nuevo contrato</Link><QuickAdd store={store} period={period} hoy={hoy} /></div>
+        <div className="head-actions"><ExcelMenu section="contratos" period={period} /><Link className="btn" href="/contratos/nuevo">Nuevo contrato</Link><QuickAdd store={store} period={period} hoy={hoy} /></div>
       </div>
       <nav className="tabs" aria-label="Ver">
         <Link href={`/contratos?periodo=${period}`} aria-current="page">Contratos</Link>
         <Link href={`/propietarios?periodo=${period}`}>Propietarios</Link>
       </nav>
-      {store.org.profile?.tool === "excel" && store.contracts.length === 0 && <p className="focus-note">Si tenés tus contratos en una planilla, traelos de una vez con <Link href="/contratos/importar">Importar desde Excel</Link>.</p>}
+      {store.org.profile?.tool === "excel" && store.contracts.length === 0 && <p className="focus-note">Si tenés tus contratos en una planilla, traelos de una vez con <Link href="/importar?que=contratos">Importar desde Excel</Link>.</p>}
       <section className="section">
         <header>
           <form className="aform inline" role="search" style={{ flex: "1 1 320px" }}>
@@ -51,7 +52,7 @@ export default async function Contratos({ searchParams }: { searchParams: Promis
         </header>
         <div className="body flush tbl">
           {shown.length === 0 ? (q ? <p className="empty">No encontré contratos con esa búsqueda.</p> : (
-            <div className="empty-state"><b>Todavía no cargaste contratos.</b><span className="muted small">Empezá por uno: con eso ya ves cobranzas, aumentos y liquidaciones.</span><div className="row" style={{ marginTop: 8, justifyContent: "center" }}><Link className="btn" href="/contratos/nuevo">Cargar mi primer contrato</Link><Link className="btn ghost" href="/contratos/importar">Importar desde Excel</Link></div></div>
+            <div className="empty-state"><b>Todavía no cargaste contratos.</b><span className="muted small">Empezá por uno: con eso ya ves cobranzas, aumentos y liquidaciones.</span><div className="row" style={{ marginTop: 8, justifyContent: "center" }}><Link className="btn" href="/contratos/nuevo">Cargar mi primer contrato</Link><Link className="btn ghost" href="/importar?que=contratos">Importar desde Excel</Link></div></div>
           )) : (
             <table className="cards">
               <thead><tr><th>Contrato</th><th>Inquilino</th><th>Propietarios</th><th className="r">Alquiler vigente</th><th>Próximo aumento</th><th>Datos</th><th><span className="sr">Acciones</span></th></tr></thead>

@@ -16,6 +16,8 @@ export default async function AppLayout({ children }: { children: React.ReactNod
       <div className="profile-menu" role="menu">
         <div className="profile-id"><b>{store.org.name}</b><span>{user.email}</span></div>
         <a className="menu-item" href="/bienvenida" role="menuitem">Cambiar mis respuestas</a>
+        <a className="menu-item" href="/importar" role="menuitem">Importar planillas de Excel</a>
+        <a className="menu-item" href="/exportar/todo" role="menuitem" download>Descargar todos mis datos (Excel)</a>
         <form action={resetAllAction}>
           <ConfirmButton className="menu-item" message="¿Borrar todos los datos de la cuenta? Se borran contratos, personas, pagos, gastos, índices y liquidaciones. Tu cuenta y tus respuestas quedan. No se puede deshacer.">
             {store.org.isDemo ? "Empezar de cero (borrar ejemplos)" : "Borrar todos mis datos"}
